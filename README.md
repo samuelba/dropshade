@@ -324,7 +324,10 @@ The `.rpm`, `.deb` and pacman packages install the extension for all users. For 
 # gnome-extensions uninstall dropshade@samuelba.github.io
 ```
 
-The extension binds `window.hotkey` and starts Dropshade on the first press. While Dropshade
+The extension binds `window.hotkey` and starts Dropshade in the background when you log in
+(`dropshade --hidden`, no window until the first press), so the first press does not wait for it
+to start. To start it on the first press instead, turn off Settings → Session → **Start when you
+log in**. While Dropshade
 runs, an icon in the top bar shows and hides it on a click; right-click the icon to open the
 settings or the About dialog.
 

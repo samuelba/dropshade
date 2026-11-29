@@ -14,6 +14,7 @@ const INTERFACE = `
     <property name="Animation" type="s" access="read"/>
     <property name="AnimationDuration" type="u" access="read"/>
     <property name="HideOnUnfocus" type="b" access="read"/>
+    <method name="Show"/>
     <method name="OpenSettings"/>
     <method name="OpenAbout"/>
   </interface>
@@ -43,6 +44,7 @@ export class AppSettings {
         this._values = {...DEFAULTS};
         this._proxy = null;
         this._changedId = 0;
+        this._showPending = false;
         const info = Gio.DBusNodeInfo.new_for_xml(INTERFACE).interfaces[0];
         this._watchId = Gio.bus_watch_name(
             Gio.BusType.SESSION, BUS_NAME, Gio.BusNameWatcherFlags.NONE,
@@ -80,6 +82,17 @@ export class AppSettings {
 
     get hideOnUnfocus() {
         return this._values.hideOnUnfocus;
+    }
+
+    /**
+     * Asks the running app to show its window, opening it if the app started hidden. An app
+     * still starting up is asked once it is on the bus.
+     */
+    showApp() {
+        if (this._proxy)
+            this._callApp('Show', 'show the app');
+        else
+            this._showPending = true;
     }
 
     /** Asks the running app to show its settings panel. */
@@ -124,6 +137,10 @@ export class AppSettings {
                 }
                 this._changedId = this._proxy.connect('g-properties-changed', () => this._refresh());
                 this._refresh();
+                if (this._showPending) {
+                    this._showPending = false;
+                    this._callApp('Show', 'show the app');
+                }
             });
     }
 

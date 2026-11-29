@@ -11,5 +11,10 @@
       <summary>Command that starts Dropshade</summary>
       <description>Empty means "dropshade" from PATH.</description>
     </key>
+    <key name="start-hidden" type="b">
+      <default>true</default>
+      <summary>Start Dropshade hidden when the extension loads</summary>
+      <description>Starts the app at log-in with its window hidden, so the first press of the shortcut shows it without waiting for it to start.</description>
+    </key>
   </schema>
 </schemalist>

@@ -7,6 +7,7 @@ mod color_slots;
 mod colors_page;
 mod fields;
 mod hsv;
+mod login_start;
 mod screen_list;
 mod view;
 
@@ -129,6 +130,9 @@ pub enum SettingsMessage {
     Toggle(Switch, bool),
     /// Start hidden when the user logs in.
     Autostart(bool),
+    /// Whether the GNOME Shell extension starts Dropshade at log-in (`None` if it cannot).
+    ShellLoginStart(Option<bool>),
+    ShellLoginStartFailed(String),
     EditScreens(ScreenEdit),
     /// The connected screens arrived from the compositor (`None` if it could not be asked).
     ScreensListed(Option<Vec<Screen>>),
@@ -171,6 +175,8 @@ pub(super) struct SettingsPanel {
     /// Whether Dropshade starts when the user logs in; `None` where it need not run ahead of the
     /// hotkey.
     autostart: Option<bool>,
+    /// The GNOME Shell extension starts it, rather than an autostart entry.
+    autostart_by_shell: bool,
     /// The one color picker that is open.
     picker: Option<PickerState>,
     /// "Reset all colors" was clicked once and asks for a second click.
@@ -256,6 +262,7 @@ impl App {
             binding_action: fields::action_names().remove(0),
             autostart: (self.binds_through_portal() && !self.hotkey.portal_missing)
                 .then(crate::autostart::is_enabled),
+            autostart_by_shell: self.host == Host::Shell,
             ..SettingsPanel::default()
         });
         if self.binds_in_cosmic() {
@@ -267,7 +274,7 @@ impl App {
             return Task::done(Message::Settings(SettingsMessage::ScreensListed(screens)));
         }
         let connection = self.ipc.clone();
-        Task::perform(
+        let screens = Task::perform(
             async move {
                 let connection = match connection {
                     Some(connection) => connection,
@@ -281,12 +288,22 @@ impl App {
                     .ok();
                 Message::Settings(SettingsMessage::ScreensListed(screens))
             },
-        )
+        );
+        if self.host == Host::Shell {
+            Task::batch([screens, self.read_shell_login_start()])
+        } else {
+            screens
+        }
     }
 
     pub(super) fn settings_message(&mut self, message: SettingsMessage) -> Task<Message> {
         if matches!(message, SettingsMessage::ConfigureHotkey) {
             return self.configure_hotkey();
+        }
+        if let SettingsMessage::Autostart(on) = message
+            && self.host == Host::Shell
+        {
+            return self.write_shell_login_start(on);
         }
         let Some(mut panel) = self.settings_panel.take() else {
             return Task::none();
@@ -316,6 +333,8 @@ impl App {
                     .map_err(|error| format!("Could not change the autostart entry: {error}"))?;
                 panel.autostart = Some(on);
             }
+            SettingsMessage::ShellLoginStart(on) => panel.autostart = on,
+            SettingsMessage::ShellLoginStartFailed(error) => return Err(error),
             SettingsMessage::Slide(slider, value) => {
                 panel.sliders.insert(slider, value);
             }
