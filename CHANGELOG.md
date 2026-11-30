@@ -5,10 +5,8 @@
 
 ### Bug Fixes
 
-* drop the padding around the GNOME panel icon ([06560e6](https://github.com/samuelba/dropshade/commit/06560e6e872a8d98fb27a782b60374794c1465e8))
-* drop the padding around the GNOME panel icon ([3962c03](https://github.com/samuelba/dropshade/commit/3962c0357b0400286a554f271c3cf0a3c851c1b4))
-* start Dropshade hidden at log-in from the GNOME extension ([d6ceb4a](https://github.com/samuelba/dropshade/commit/d6ceb4af65a0a6a6b488eef6e369a078e7d972fc))
-* start Dropshade hidden at log-in from the GNOME extension ([c89f782](https://github.com/samuelba/dropshade/commit/c89f782795e52a2519e5dbf85d8b882852ea0c6f))
+* drop the padding around the GNOME panel icon (@samuelba) ([3962c03](https://github.com/samuelba/dropshade/commit/3962c0357b0400286a554f271c3cf0a3c851c1b4))
+* start Dropshade hidden at log-in from the GNOME extension (@samuelba) ([c89f782](https://github.com/samuelba/dropshade/commit/c89f782795e52a2519e5dbf85d8b882852ea0c6f))
 
 ## [0.14.4](https://github.com/samuelba/dropshade/compare/v0.14.3...v0.14.4) (2026-11-25)
 
