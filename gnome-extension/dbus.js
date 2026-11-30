@@ -10,12 +10,13 @@ const INTERFACE = `
     <method name="Hide"/>
     <method name="ToggleMaximize"/>
     <property name="IsManaged" type="b" access="read"/>
+    <property name="StartHidden" type="b" access="readwrite"/>
   </interface>
 </node>`;
 
 /** Lets the app and the command line drive the drop-down through D-Bus. */
 export class ShellService {
-    constructor({toggle, show, hide, toggleMaximize, isManaged}) {
+    constructor({toggle, show, hide, toggleMaximize, isManaged, startHidden}) {
         this._exported = Gio.DBusExportedObject.wrapJSObject(INTERFACE, {
             Toggle: toggle,
             Show: show,
@@ -23,6 +24,12 @@ export class ShellService {
             ToggleMaximize: toggleMaximize,
             get IsManaged() {
                 return isManaged();
+            },
+            get StartHidden() {
+                return startHidden.get();
+            },
+            set StartHidden(value) {
+                startHidden.set(value);
             },
         });
         this._exported.export(Gio.DBus.session, OBJECT_PATH);

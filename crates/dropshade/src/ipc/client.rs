@@ -28,6 +28,10 @@ pub trait Shell {
     fn show(&self) -> zbus::Result<()>;
     fn hide(&self) -> zbus::Result<()>;
     fn toggle_maximize(&self) -> zbus::Result<()>;
+    #[zbus(property)]
+    fn start_hidden(&self) -> zbus::Result<bool>;
+    #[zbus(property)]
+    fn set_start_hidden(&self, value: bool) -> zbus::Result<()>;
 }
 
 /// Who is already on the bus.
@@ -67,6 +71,22 @@ pub async fn shell(connection: &Connection, action: Visibility) -> zbus::Result<
 
 pub async fn shell_toggle_maximize(connection: &Connection) -> zbus::Result<()> {
     ShellProxy::new(connection).await?.toggle_maximize().await
+}
+
+/// Whether the extension starts the app hidden at log-in. Older extensions lack the property.
+pub async fn shell_start_hidden(connection: &Connection) -> zbus::Result<bool> {
+    uncached_shell(connection).await?.start_hidden().await
+}
+
+pub async fn set_shell_start_hidden(connection: &Connection, on: bool) -> zbus::Result<()> {
+    uncached_shell(connection).await?.set_start_hidden(on).await
+}
+
+async fn uncached_shell(connection: &Connection) -> zbus::Result<ShellProxy<'static>> {
+    ShellProxy::builder(connection)
+        .cache_properties(zbus::proxy::CacheProperties::No)
+        .build()
+        .await
 }
 
 pub async fn app(connection: &Connection, action: Visibility) -> zbus::Result<()> {

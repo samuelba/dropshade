@@ -88,9 +88,20 @@ impl App {
 
     pub(super) fn visibility(&mut self, action: Visibility) -> Task<Message> {
         match self.host {
-            Host::Shell => self.forward_to_shell(action),
+            Host::Shell => self.shell_visibility(action),
             Host::Layer => self.slide(action),
             Host::Window => self.window_visibility(action),
+        }
+    }
+
+    /// Started hidden, the app has no window for the extension to show yet: it opens one, and
+    /// the extension slides it in.
+    fn shell_visibility(&mut self, action: Visibility) -> Task<Message> {
+        match action {
+            Visibility::Toggle | Visibility::Show if self.window.is_none() => self.open_window(),
+            Visibility::Toggle | Visibility::Show | Visibility::Hide => {
+                self.forward_to_shell(action)
+            }
         }
     }
 

@@ -94,16 +94,22 @@ export class AppLauncher {
             .find(window => client.owns_window(window)) ?? null;
     }
 
-    launch() {
+    /**
+     * A `hidden` start opens no window until the app is asked to show, and stays quiet when the
+     * app is not installed; the hotkey says so.
+     */
+    launch({hidden = false} = {}) {
         if (this._client)
             return;
 
         const configured = this._settings.get_strv('command');
-        const argv = configured.length > 0 ? configured : DEFAULT_COMMAND;
-        if (!GLib.find_program_in_path(argv[0])) {
-            this._notifyMissing(argv[0]);
+        const command = configured.length > 0 ? configured : DEFAULT_COMMAND;
+        if (!GLib.find_program_in_path(command[0])) {
+            if (!hidden)
+                this._notifyMissing(command[0]);
             return;
         }
+        const argv = hidden ? [...command, '--hidden'] : command;
         const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.NONE});
         launcher.setenv('DROPSHADE_SHELL_LAUNCHED', '1', true);
         setCursorTheme(launcher);

@@ -574,14 +574,19 @@ fn session(ctx: Ctx<'_>) -> Element<'static, Message> {
     } else {
         LayoutChoice::Named(current.clone())
     };
+    let hint = if ctx.panel.autostart_by_shell {
+        "Starts hidden, so the first press of the hotkey shows it without waiting."
+    } else {
+        "Starts hidden, so the hotkey works right away. Hyprland runs this only under UWSM; \
+         otherwise add exec-once = dropshade --hidden to its config."
+    };
     let autostart = ctx.panel.autostart.map(|on| {
         hinted(
             setting(
                 "Start when you log in",
                 toggler(on).on_toggle(|on| settings(SettingsMessage::Autostart(on))),
             ),
-            "Starts hidden, so the hotkey works right away. Hyprland runs this only under UWSM; \
-             otherwise add exec-once = dropshade --hidden to its config.",
+            hint,
             ctx.colors,
         )
     });
