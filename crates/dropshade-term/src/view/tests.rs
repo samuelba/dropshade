@@ -417,3 +417,35 @@ fn panes_without_the_keyboard_ignore_keys() {
     let a = key_press(Key::Character("a".into()), Modifiers::empty());
     assert_eq!(press_with(&view, &a), None);
 }
+
+fn numpad_event(key: Key, modified_key: Key, text: Option<&str>) -> Event {
+    Event::Keyboard(keyboard::Event::KeyPressed {
+        key,
+        modified_key,
+        physical_key: Physical::Unidentified(NativeCode::Unidentified),
+        location: Location::Numpad,
+        modifiers: Modifiers::empty(),
+        text: text.map(Into::into),
+        repeat: false,
+    })
+}
+
+#[test]
+fn numpad_follows_num_lock() {
+    let terminal = terminal();
+    let (style, input) = (style(), InputConfig::default());
+    let view = TerminalView::new(&terminal, &style, &input, |interaction| interaction);
+    let up = Key::Named(keyboard::key::Named::ArrowUp);
+
+    let num_lock_on = numpad_event(up.clone(), Key::Character("8".into()), Some("8"));
+    assert_eq!(
+        press_with(&view, &num_lock_on),
+        Some(Interaction::Input(b"8".to_vec()))
+    );
+
+    let num_lock_off = numpad_event(up.clone(), up, None);
+    assert_eq!(
+        press_with(&view, &num_lock_off),
+        Some(Interaction::Input(b"\x1b[A".to_vec()))
+    );
+}
