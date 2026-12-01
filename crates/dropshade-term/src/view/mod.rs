@@ -392,10 +392,18 @@ impl<Message> TerminalView<'_, Message> {
             }
             Event::Keyboard(keyboard::Event::KeyPressed {
                 key,
+                modified_key,
+                location,
                 modifiers,
                 text,
                 ..
             }) => {
+                // `key` ignores Num Lock, which would turn every keypad digit into navigation.
+                let key = if *location == keyboard::Location::Numpad {
+                    modified_key
+                } else {
+                    key
+                };
                 let press = KeyPress {
                     key,
                     modifiers: *modifiers,
