@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.6](https://github.com/samuelba/dropshade/compare/v0.14.5...v0.14.6) (2026-12-01)
+
+
+### Bug Fixes
+
+* let Num Lock turn keypad keys into digits (@samuelba) ([1c782f3](https://github.com/samuelba/dropshade/commit/1c782f39e366547691ed1b677af8ddf27a564ac6))
+
 ## [0.14.5](https://github.com/samuelba/dropshade/compare/v0.14.4...v0.14.5) (2026-11-30)
 
 
