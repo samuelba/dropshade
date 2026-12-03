@@ -708,7 +708,7 @@ mod bash_integration {
         terminal.write(&b"\x03"[..]);
         assert!(wait_until(|| terminal.command_running() == Some(false)));
         drop(terminal);
-        std::fs::remove_dir_all(home).unwrap();
+        let _ = std::fs::remove_dir_all(home);
     }
 
     /// Each prompt names the terminal `user@host: dir`, which also replaces a title that a
@@ -779,7 +779,7 @@ mod bash_integration {
         assert!(terminal.title().is_some_and(|title| title.ends_with(": /")));
 
         drop(terminal);
-        std::fs::remove_dir_all(home).unwrap();
+        let _ = std::fs::remove_dir_all(home);
     }
 }
 
