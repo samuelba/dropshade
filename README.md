@@ -1,9 +1,13 @@
-# Dropshade
-
-[![CI](https://github.com/samuelba/dropshade/actions/workflows/ci.yml/badge.svg)](https://github.com/samuelba/dropshade/actions/workflows/ci.yml)
+<h1 align="center">Dropshade</h1>
 
 <p align="center">
-  <img src="packaging/icons/hicolor/scalable/apps/dev.samuelba.Dropshade.svg" alt="Dropshade logo" width="128">
+  <img src="packaging/icons/hicolor/scalable/apps/dev.samuelba.Dropshade.svg" width="96" alt="Dropshade logo">
+</p>
+
+<p align="center">
+  <a href="https://github.com/samuelba/dropshade/actions/workflows/ci.yml"><img src="https://github.com/samuelba/dropshade/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/samuelba/dropshade/releases/latest"><img src="https://img.shields.io/github/v/release/samuelba/dropshade" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/samuelba/dropshade" alt="License"></a>
 </p>
 
 A drop-down terminal for Linux, written in Rust. Press a hotkey and it slides down over your
