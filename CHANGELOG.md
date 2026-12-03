@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.7](https://github.com/samuelba/dropshade/compare/v0.14.6...v0.14.7) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** update yanked pin-project-lite to 0.2.19 (@samuelba) ([e5752c2](https://github.com/samuelba/dropshade/commit/e5752c23032a13042b9c0b566eff12283e95be51))
+
 ## [0.14.6](https://github.com/samuelba/dropshade/compare/v0.14.5...v0.14.6) (2026-12-01)
 
 
