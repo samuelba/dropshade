@@ -33,7 +33,10 @@ export class Dropdown {
         this._maximized = false;
         this._signals = [];
         this._clip = null;
+        this._loan = null;
         this._focusId = global.display.connect('notify::focus-window', () => this._onFocusChanged());
+        this._attentionId = global.display.connect('window-demands-attention',
+            (_display, window) => this._onDemandsAttention(window));
     }
 
     get attached() {
@@ -155,16 +158,49 @@ export class Dropdown {
 
     destroy() {
         global.display.disconnect(this._focusId);
+        global.display.disconnect(this._attentionId);
+        for (const {window, id} of this._loan?.helpers ?? [])
+            window.disconnect(id);
+        this._loan = null;
         this.detach();
     }
 
     _onFocusChanged() {
         const window = this._window;
-        if (!window || window.minimized || !this._prefs.hideOnUnfocus)
+        if (this._loan || !window || window.minimized || !this._prefs.hideOnUnfocus)
             return;
         const focused = global.display.focus_window;
-        if (focused && focused !== window)
+        if (focused && focused !== window && !isClipboardHelper(focused))
             this.hide();
+    }
+
+    /**
+     * Mutter keeps the focus from a new window that an always-on-top one covers, so wl-copy and
+     * wl-paste, which on GNOME reach the clipboard only from a focused window of their own, would
+     * wait behind the drop-down under a "wl-clipboard is ready" notification. Lends them the
+     * focus and gives it back once they are done.
+     */
+    _onDemandsAttention(window) {
+        if (!isClipboardHelper(window) || !this._isShown())
+            return;
+        const loan = this._loan ?? {lender: global.display.focus_window, helpers: []};
+        const id = window.connect('unmanaged', () => {
+            window.disconnect(id);
+            this._onHelperGone(window);
+        });
+        this._loan = {...loan, helpers: [...loan.helpers, {window, id}]};
+        window.activate(global.get_current_time());
+    }
+
+    _onHelperGone(window) {
+        const {lender, helpers} = this._loan;
+        const waiting = helpers.filter(helper => helper.window !== window);
+        this._loan = waiting.length > 0 ? {lender, helpers: waiting} : null;
+        const next = waiting.at(-1)?.window ?? lender;
+        if (next?.get_compositor_private() && !next.minimized && !next.has_focus())
+            next.activate(global.get_current_time());
+        else
+            this._onFocusChanged();
     }
 
     _isShown() {
@@ -282,6 +318,13 @@ export class Dropdown {
         this._shown = false;
         this._maximized = false;
     }
+}
+
+/** The app id of the window that wl-copy and wl-paste open. */
+const CLIPBOARD_HELPER = 'io.github.bugaevc.wl-clipboard';
+
+function isClipboardHelper(window) {
+    return window.get_wm_class() === CLIPBOARD_HELPER;
 }
 
 /** The actor's state when the window is fully shown. */
