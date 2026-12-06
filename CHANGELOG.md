@@ -5,10 +5,9 @@
 
 ### Bug Fixes
 
-* **deps:** update yanked pin-project-lite to 0.2.19 ([e5752c2](https://github.com/samuelba/dropshade/commit/e5752c23032a13042b9c0b566eff12283e95be51))
-* let wl-copy and wl-paste reach the clipboard behind the drop-down ([cb49c26](https://github.com/samuelba/dropshade/commit/cb49c26bde76d1f36205344697fd5947a8d4779e))
-* space the panel icon like the AppIndicator tray icons ([595dc06](https://github.com/samuelba/dropshade/commit/595dc06e667f0147b3907826c09f53c99ed4fe86))
-* space the panel icon like the AppIndicator tray icons ([ac1e98e](https://github.com/samuelba/dropshade/commit/ac1e98e56c21504093ffac4f8a145d5b9fc6b8d8))
+* **deps:** update yanked pin-project-lite to 0.2.19 (@samuelba) ([e5752c2](https://github.com/samuelba/dropshade/commit/e5752c23032a13042b9c0b566eff12283e95be51))
+* let wl-copy and wl-paste reach the clipboard behind the drop-down (@samuelba) ([cb49c26](https://github.com/samuelba/dropshade/commit/cb49c26bde76d1f36205344697fd5947a8d4779e))
+* space the panel icon like the AppIndicator tray icons (@samuelba) ([ac1e98e](https://github.com/samuelba/dropshade/commit/ac1e98e56c21504093ffac4f8a145d5b9fc6b8d8))
 
 ## [0.14.6](https://github.com/samuelba/dropshade/compare/v0.14.5...v0.14.6) (2026-12-01)
 
