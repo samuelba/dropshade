@@ -1,7 +1,7 @@
 <h1 align="center">Dropshade</h1>
 
 <p align="center">
-  <img src="packaging/icons/hicolor/scalable/apps/dev.samuelba.Dropshade.svg" width="96" alt="Dropshade logo">
+  <img src="docs/dropshade-logo.svg" width="96" alt="Dropshade logo">
 </p>
 
 <p align="center">
