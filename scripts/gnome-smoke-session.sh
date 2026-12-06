@@ -14,6 +14,13 @@ echo "1. first toggle (launch + show)"; dropshade Toggle; sleep 5; inspect; shot
 echo "1b. type a command"; type_text "echo typed-once"; sleep 2; shot 1b-typed
 echo "2. second toggle (hide)";         dropshade Toggle; sleep 2; inspect; shot 2-hidden
 echo "3. third toggle (show again)";    dropshade Toggle; sleep 2; inspect; shot 3-shown-again
+if command -v wl-copy >/dev/null; then
+    echo "3b. wl-copy and wl-paste behind the drop-down, without a notification"
+    WAYLAND_DISPLAY=wayland-0 timeout 3 wl-copy --primary smoke-probe || echo "    wl-copy timed out"
+    echo "    pasted: '$(WAYLAND_DISPLAY=wayland-0 timeout 3 wl-paste --primary --no-newline || true)'"
+    echo "    notifications: $(evaljs 'JSON.stringify(Main.messageTray.getSources().map(s => s.title))')"
+    inspect
+fi
 echo "4. new tab (Ctrl+Shift+T) and type"; chord "Control_L Shift_L t"; sleep 2
 type_text "echo second-tab"; sleep 2; shot 4-two-tabs
 echo "5. rename (Ctrl+Shift+R)"; chord "Control_L Shift_L r"; sleep 1
