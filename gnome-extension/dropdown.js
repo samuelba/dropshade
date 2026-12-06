@@ -322,9 +322,12 @@ export class Dropdown {
 
 /** The app id of the window that wl-copy and wl-paste open. */
 const CLIPBOARD_HELPER = 'io.github.bugaevc.wl-clipboard';
+/** Its title, all that tells it apart before wl-clipboard 2.3, which gave it the app id. */
+const CLIPBOARD_HELPER_TITLE = 'wl-clipboard';
 
 function isClipboardHelper(window) {
-    return window.get_wm_class() === CLIPBOARD_HELPER;
+    const appId = window.get_wm_class();
+    return appId === CLIPBOARD_HELPER || (!appId && window.get_title() === CLIPBOARD_HELPER_TITLE);
 }
 
 /** The actor's state when the window is fully shown. */
