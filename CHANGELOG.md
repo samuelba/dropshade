@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.8](https://github.com/samuelba/dropshade/compare/v0.14.7...v0.14.8) (2026-12-06)
+
+
+### Bug Fixes
+
+* recognise the clipboard helper of wl-clipboard before 2.3 ([0b10d85](https://github.com/samuelba/dropshade/commit/0b10d85888229cd3beef47ec01c35a646fb323c7))
+* recognise the clipboard helper of wl-clipboard before 2.3 ([a9519b6](https://github.com/samuelba/dropshade/commit/a9519b6f658f6eef06e6168564d1767a85caa8d3))
+
 ## [0.14.7](https://github.com/samuelba/dropshade/compare/v0.14.6...v0.14.7) (2026-12-06)
 
 
