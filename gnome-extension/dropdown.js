@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -33,6 +34,7 @@ export class Dropdown {
         this._maximized = false;
         this._signals = [];
         this._clip = null;
+        this._frameWait = null;
         this._loan = null;
         this._focusId = global.display.connect('notify::focus-window', () => this._onFocusChanged());
         this._attentionId = global.display.connect('window-demands-attention',
@@ -95,7 +97,8 @@ export class Dropdown {
         const index = this._monitorIndex();
         const rect = this._targetRect(index);
 
-        if (window.minimized) {
+        const restored = window.minimized;
+        if (restored) {
             Main.wm.skipNextEffect(actor);
             window.unminimize();
         }
@@ -105,7 +108,12 @@ export class Dropdown {
             return;
         this._shown = true;
         const monitor = Main.layoutManager.monitors[index];
-        this._animate(actor, monitor, this._hiddenState(rect, monitor), SHOWN, () => {});
+        const hidden = this._hiddenState(rect, monitor);
+        const slideIn = () => this._animate(actor, monitor, hidden, SHOWN, () => {});
+        if (restored)
+            this._afterNextFrame(actor, slideIn);
+        else
+            slideIn();
     }
 
     /** Fills the work area, or returns to the configured size; hiding ends it. */
@@ -126,18 +134,59 @@ export class Dropdown {
             return;
         this._shown = false;
         this._maximized = false;
+        // Still out of sight, waiting for its first frame: nothing to slide out.
+        if (this._frameWait) {
+            this._cancelFrameWait();
+            this._minimize(window, actor);
+            return;
+        }
         const monitor = Main.layoutManager.monitors[window.get_monitor()];
         const hidden = this._hiddenState(window.get_frame_rect(), monitor);
-        this._animate(actor, monitor, SHOWN, hidden, () => {
-            Main.wm.skipNextEffect(actor);
-            // Mutter refuses to minimize windows that are hidden from the window list, so list
-            // the window just for the minimize; nothing repaints in between.
-            this._setListed(true);
-            window.minimize();
-            this._setListed(false);
-            this._unclip();
-            resetActor(actor);
+        this._animate(actor, monitor, SHOWN, hidden, () => this._minimize(window, actor));
+    }
+
+    _minimize(window, actor) {
+        Main.wm.skipNextEffect(actor);
+        // Mutter refuses to minimize windows that are hidden from the window list, so list
+        // the window just for the minimize; nothing repaints in between.
+        this._setListed(true);
+        window.minimize();
+        this._setListed(false);
+        this._unclip();
+        resetActor(actor);
+    }
+
+    /**
+     * A minimized window still holds the frame it showed when it left: the app draws again only
+     * once Mutter asks it to, after the window is back. Keeps it out of sight until that new
+     * frame arrives, so that it never slides in with outdated content and then jumps.
+     */
+    _afterNextFrame(actor, then) {
+        this._cancelFrameWait();
+        actor.remove_all_transitions();
+        this._unclip();
+        actor.opacity = 0;
+        const done = () => {
+            this._cancelFrameWait();
+            then();
+        };
+        const damagedId = actor.connect('damaged', done);
+        const timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, FRAME_WAIT_MS, () => {
+            this._frameWait.timeoutId = 0;
+            done();
+            return GLib.SOURCE_REMOVE;
         });
+        this._frameWait = {actor, damagedId, timeoutId};
+    }
+
+    _cancelFrameWait() {
+        if (!this._frameWait)
+            return;
+        const {actor, damagedId, timeoutId} = this._frameWait;
+        this._frameWait = null;
+        actor.disconnect(damagedId);
+        if (timeoutId)
+            GLib.source_remove(timeoutId);
     }
 
     /** Hands the window back as an ordinary window, e.g. when the extension is disabled. */
@@ -146,6 +195,7 @@ export class Dropdown {
         if (!window)
             return;
         const actor = window.get_compositor_private();
+        this._cancelFrameWait();
         actor?.remove_all_transitions();
         this._unclip();
         if (actor)
@@ -310,6 +360,7 @@ export class Dropdown {
     }
 
     _forget() {
+        this._cancelFrameWait();
         for (const [object, id] of this._signals)
             object.disconnect(id);
         this._signals = [];
@@ -338,6 +389,9 @@ const SHOWN = Object.freeze({
     scale_x: 1,
     scale_y: 1,
 });
+
+/** The longest a restored window waits for its first frame before it slides in anyway. */
+const FRAME_WAIT_MS = 100;
 
 /** The scale a fading window grows from and shrinks to. */
 const FADE_SCALE = 0.9;
