@@ -5,16 +5,14 @@
 
 ### Bug Fixes
 
-* **deps:** bump serde_json to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650 ([dacaef2](https://github.com/samuelba/dropshade/commit/dacaef25ceae1f5fe42f0e0a547e436fcf0b440b))
-* **gnome-extension:** slide a restored drop-down in once it shows its current output ([6b20c19](https://github.com/samuelba/dropshade/commit/6b20c19dfa4b9553dc17ddbe06d6809bdf512d3f))
-* **gnome-extension:** slide a restored drop-down in once it shows its current output ([9a08894](https://github.com/samuelba/dropshade/commit/9a08894b4e5230e708c8efb21aeb6f5bab2aee55))
+* **deps:** bump serde_json to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650 (@samuelba) ([dacaef2](https://github.com/samuelba/dropshade/commit/dacaef25ceae1f5fe42f0e0a547e436fcf0b440b))
+* **gnome-extension:** slide a restored drop-down in once it shows its current output (@samuelba) ([9a08894](https://github.com/samuelba/dropshade/commit/9a08894b4e5230e708c8efb21aeb6f5bab2aee55))
 
 ## [0.14.8](https://github.com/samuelba/dropshade/compare/v0.14.7...v0.14.8) (2026-12-06)
 
 
 ### Bug Fixes
 
-* recognise the clipboard helper of wl-clipboard before 2.3 ([0b10d85](https://github.com/samuelba/dropshade/commit/0b10d85888229cd3beef47ec01c35a646fb323c7))
 * recognise the clipboard helper of wl-clipboard before 2.3 ([a9519b6](https://github.com/samuelba/dropshade/commit/a9519b6f658f6eef06e6168564d1767a85caa8d3))
 
 ## [0.14.7](https://github.com/samuelba/dropshade/compare/v0.14.6...v0.14.7) (2026-12-06)
