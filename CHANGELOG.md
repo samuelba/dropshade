@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.14.9](https://github.com/samuelba/dropshade/compare/v0.14.8...v0.14.9) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** bump serde_json to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650 ([dacaef2](https://github.com/samuelba/dropshade/commit/dacaef25ceae1f5fe42f0e0a547e436fcf0b440b))
+* **gnome-extension:** slide a restored drop-down in once it shows its current output ([6b20c19](https://github.com/samuelba/dropshade/commit/6b20c19dfa4b9553dc17ddbe06d6809bdf512d3f))
+* **gnome-extension:** slide a restored drop-down in once it shows its current output ([9a08894](https://github.com/samuelba/dropshade/commit/9a08894b4e5230e708c8efb21aeb6f5bab2aee55))
+
 ## [0.14.8](https://github.com/samuelba/dropshade/compare/v0.14.7...v0.14.8) (2026-12-06)
 
 
