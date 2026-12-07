@@ -106,6 +106,9 @@ pub struct App {
     window: Option<window::Id>,
     /// The layer-shell surface, while it is shown or sliding.
     dropdown: Option<dropdown::Dropdown>,
+    /// The invisible layer-shell surface that keeps the renderer up while the drop-down is
+    /// closed, until the compositor closes it.
+    keep_alive: Option<window::Id>,
     focused: bool,
     host: Host,
     clipboard: Clipboard,
@@ -190,7 +193,7 @@ pub enum Message {
     Settings(SettingsMessage),
     About(AboutMessage),
     Release(ReleaseMessage),
-    WindowResized(Size),
+    WindowResized(window::Id, Size),
     Escape,
     Enter,
     MouseReleased,
@@ -268,6 +271,7 @@ impl App {
             error: None,
             window: None,
             dropdown: None,
+            keep_alive: None,
             focused: false,
             host,
             clipboard,
@@ -293,10 +297,14 @@ impl App {
         } else {
             app.open_window()
         };
+        let keep_alive = app.keep_renderer();
         let service = app.start_service();
         let theme = system::theme().map(Message::SystemTheme);
         let release = app.check_release();
-        (app, Task::batch([first_tab, open, service, theme, release]))
+        (
+            app,
+            Task::batch([first_tab, keep_alive, open, service, theme, release]),
+        )
     }
 
     pub fn theme(&self, _window: window::Id) -> iced::Theme {
@@ -398,7 +406,7 @@ impl App {
             drag_end,
             config,
             system::theme_changes().map(Message::SystemTheme),
-            window::resize_events().map(|(_, size)| Message::WindowResized(size)),
+            window::resize_events().map(|(id, size)| Message::WindowResized(id, size)),
             window::close_requests().map(|_| Message::CloseRequested),
             window::close_events().map(Message::WindowClosed),
             window::events().filter_map(|(id, event)| match event {

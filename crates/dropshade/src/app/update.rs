@@ -136,8 +136,8 @@ impl App {
             Message::Settings(message) => self.settings_message(message),
             Message::About(message) => self.about_message(message),
             Message::Release(message) => self.release_message(message),
-            Message::WindowResized(size) => {
-                self.window_size = size;
+            Message::WindowResized(id, size) => {
+                self.window_resized(id, size);
                 Task::none()
             }
             Message::Escape | Message::Enter if self.about => {

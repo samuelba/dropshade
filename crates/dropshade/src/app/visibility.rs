@@ -9,7 +9,7 @@ use iced::futures::channel::mpsc;
 use iced::window::settings::PlatformSpecific;
 use iced::{Task, window};
 
-use super::dropdown::Dropdown;
+use super::dropdown::{self, Dropdown};
 use super::{App, Host, INITIAL_SIZE, Message, WindowSettings};
 use crate::ipc::client::{self, Visibility};
 use crate::ipc::{Command, service};
@@ -38,11 +38,22 @@ impl App {
             self.screens = crate::wayland::screens();
             let (dropdown, open) = Dropdown::open(&self.config.window, self.screens.as_deref());
             self.dropdown = Some(dropdown);
-            return open;
+            return Task::batch([self.keep_renderer(), open]);
         }
         let (id, open) = window::open(window_settings(self.host == Host::Shell));
         self.window = Some(id);
         open.discard()
+    }
+
+    /// Opens the surface that keeps the renderer up while the drop-down is closed. When the
+    /// compositor closes it, with its screen, the next show opens it again.
+    pub(super) fn keep_renderer(&mut self) -> Task<Message> {
+        if self.host != Host::Layer || self.keep_alive.is_some() {
+            return Task::none();
+        }
+        let (id, open) = dropdown::keep_alive();
+        self.keep_alive = Some(id);
+        open
     }
 
     pub(super) fn start_service(&self) -> Task<Message> {
@@ -170,6 +181,9 @@ impl App {
     /// event, so this is the only size it reports. For the drop-down's surface, this is the
     /// work area it was measuring.
     pub(super) fn window_opened(&mut self, id: window::Id, size: iced::Size) -> Task<Message> {
+        if self.keep_alive == Some(id) {
+            return Task::none();
+        }
         self.window_size = size;
         let placed = match self.dropdown.as_mut() {
             Some(dropdown) if dropdown.id == id => dropdown.placed(size, Instant::now()),
@@ -185,7 +199,16 @@ impl App {
         Task::batch([placed, drop_target, self.reveal_active_tab()])
     }
 
+    pub(super) fn window_resized(&mut self, id: window::Id, size: iced::Size) {
+        if self.keep_alive != Some(id) {
+            self.window_size = size;
+        }
+    }
+
     pub(super) fn window_closed(&mut self, id: window::Id) {
+        if self.keep_alive == Some(id) {
+            self.keep_alive = None;
+        }
         if self.window == Some(id) {
             self.window = None;
             self.focused = false;
