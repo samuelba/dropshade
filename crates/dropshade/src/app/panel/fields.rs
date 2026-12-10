@@ -142,6 +142,7 @@ pub enum Field {
     WorkingDirectory,
     Scrollback,
     ShiftEnter,
+    MiddleClickPaste,
     /// The rows for adding an environment variable or a keybinding.
     EnvName,
     EnvValue,
@@ -151,7 +152,7 @@ pub enum Field {
 
 impl Field {
     /// Fields that map onto one config key; the others are drafts for new list entries.
-    pub const SETTINGS: [Self; 7] = [
+    pub const SETTINGS: [Self; 8] = [
         Self::FontFamily,
         Self::Hotkey,
         Self::Shell,
@@ -159,6 +160,7 @@ impl Field {
         Self::WorkingDirectory,
         Self::Scrollback,
         Self::ShiftEnter,
+        Self::MiddleClickPaste,
     ];
 
     pub fn key(self) -> Option<(&'static str, &'static str)> {
@@ -170,6 +172,7 @@ impl Field {
             Self::WorkingDirectory => ("terminal", "working_directory"),
             Self::Scrollback => ("terminal", "scrollback"),
             Self::ShiftEnter => ("input", "shift_enter"),
+            Self::MiddleClickPaste => ("input", "middle_click_paste_programs"),
             Self::EnvName | Self::EnvValue | Self::Chord | Self::SendText => return None,
         })
     }
@@ -187,6 +190,7 @@ impl Field {
                 Scrollback::Keyword(_) => String::new(),
             },
             Self::ShiftEnter => escape(&config.input.shift_enter),
+            Self::MiddleClickPaste => join_args(&config.input.middle_click_paste_programs),
             Self::EnvName | Self::EnvValue | Self::Chord | Self::SendText => String::new(),
         }
     }
@@ -194,7 +198,7 @@ impl Field {
     /// The config value for what the user typed.
     pub fn parse(self, text: &str) -> Result<SettingValue, String> {
         match self {
-            Self::ShellArgs => split_args(text).map(SettingValue::List),
+            Self::ShellArgs | Self::MiddleClickPaste => split_args(text).map(SettingValue::List),
             Self::Scrollback => text
                 .trim()
                 .parse::<i64>()
@@ -424,6 +428,14 @@ mod tests {
         assert_eq!(Field::ShiftEnter.current(&config), "\\e\\r");
         assert_eq!(Field::Scrollback.current(&config), "10000");
         assert_eq!(Field::FontFamily.current(&config), "monospace");
+        assert_eq!(Field::MiddleClickPaste.current(&config), "zellij");
+        assert_eq!(
+            Field::MiddleClickPaste.parse("zellij distrobox"),
+            Ok(SettingValue::List(vec![
+                "zellij".into(),
+                "distrobox".into()
+            ]))
+        );
         for field in Field::SETTINGS {
             assert!(field.key().is_some(), "{field:?}");
             let text = field.current(&config);

@@ -35,6 +35,8 @@ pub(super) struct PointerContext {
     pub origin: Point,
     pub over: bool,
     pub now: Instant,
+    /// Middle-click pastes even while the application has the mouse.
+    pub middle_click_pastes: bool,
 }
 
 impl PointerContext {
@@ -86,6 +88,9 @@ fn press(state: &mut PointerState, button: Button, ctx: PointerContext) -> Optio
     state.last_cell = Some(cell);
     if button == Button::Left && state.modifiers.control() {
         return Some(Interaction::OpenLink(cell));
+    }
+    if button == Button::Middle && ctx.middle_click_pastes {
+        return Some(Interaction::PastePrimary);
     }
     if reporting_active(ctx.mode, state.modifiers) {
         state.pressed = Some(button);
@@ -184,6 +189,7 @@ mod tests {
             origin: Point::new(100.0, 40.0),
             over: true,
             now,
+            middle_click_pastes: false,
         }
     }
 
@@ -326,6 +332,32 @@ mod tests {
             ctx(12.0, 5.0, mode, now),
         );
         assert_eq!(release, Some(Interaction::Input(b"\x1b[<0;2;1m".to_vec())));
+    }
+
+    #[test]
+    fn mouse_mode_reports_middle_clicks_by_default() {
+        let mode = TermMode::MOUSE_REPORT_CLICK | TermMode::SGR_MOUSE;
+        let mut state = PointerState::default();
+        let press = handle(
+            &mut state,
+            &pressed(mouse::Button::Middle),
+            ctx(12.0, 5.0, mode, Instant::now()),
+        );
+        assert_eq!(press, Some(Interaction::Input(b"\x1b[<1;2;1M".to_vec())));
+    }
+
+    #[test]
+    fn middle_click_pastes_in_mouse_mode_when_allowed() {
+        let mode = TermMode::MOUSE_REPORT_CLICK | TermMode::SGR_MOUSE;
+        let allowed = PointerContext {
+            middle_click_pastes: true,
+            ..ctx(12.0, 5.0, mode, Instant::now())
+        };
+        let mut state = PointerState::default();
+        let press = handle(&mut state, &pressed(mouse::Button::Middle), allowed);
+        assert_eq!(press, Some(Interaction::PastePrimary));
+        let release = handle(&mut state, &released(mouse::Button::Middle), allowed);
+        assert_eq!(release, None, "the application must not see the release");
     }
 
     #[test]

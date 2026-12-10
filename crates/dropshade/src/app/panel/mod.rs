@@ -550,7 +550,7 @@ fn section_of(field: Field) -> Section {
     match field {
         Field::FontFamily => Section::Font,
         Field::Hotkey => Section::Window,
-        Field::ShiftEnter => Section::Input,
+        Field::ShiftEnter | Field::MiddleClickPaste => Section::Input,
         Field::Chord | Field::SendText => Section::Keybindings,
         Field::Shell
         | Field::ShellArgs
