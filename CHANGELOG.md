@@ -5,8 +5,7 @@
 
 ### Features
 
-* middle-click pastes in chosen mouse-mode programs ([340bbb5](https://github.com/samuelba/dropshade/commit/340bbb596d4a27b26d4cca8e0af8f71d009d7bc8))
-* middle-click pastes in chosen mouse-mode programs ([194fb84](https://github.com/samuelba/dropshade/commit/194fb84f22654b0f07ebd68b4cfce658d9cb901a))
+* middle-click pastes in chosen mouse-mode programs (@samuelba) ([194fb84](https://github.com/samuelba/dropshade/commit/194fb84f22654b0f07ebd68b4cfce658d9cb901a))
 
 ## [0.14.9](https://github.com/samuelba/dropshade/compare/v0.14.8...v0.14.9) (2026-12-07)
 
