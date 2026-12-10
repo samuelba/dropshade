@@ -261,7 +261,18 @@ impl<'a, Message> TerminalView<'a, Message> {
             origin: bounds.position(),
             over: cursor.is_over(bounds),
             now: Instant::now(),
+            middle_click_pastes: false,
         }
+    }
+
+    /// Whether the foreground program is one whose mouse mode leaves middle-click to us.
+    fn middle_click_pastes(&self) -> bool {
+        let programs = &self.input.middle_click_paste_programs;
+        !programs.is_empty()
+            && self
+                .terminal
+                .foreground_process()
+                .is_some_and(|process| programs.contains(&process.name))
     }
 
     /// The link under the pointer while Ctrl is held, which Ctrl+click would open.
@@ -304,7 +315,10 @@ impl<'a, Message> TerminalView<'a, Message> {
         bounds: Rectangle,
         cursor: mouse::Cursor,
     ) -> Option<Action<Message>> {
-        let ctx = self.pointer_context(bounds, cursor);
+        let mut ctx = self.pointer_context(bounds, cursor);
+        if matches!(event, mouse::Event::ButtonPressed(mouse::Button::Middle)) {
+            ctx.middle_click_pastes = self.middle_click_pastes();
+        }
         let current = self.terminal.scroll_position().offset;
         let geometry = self.scrollbar(bounds);
         match scrollbar::handle(&mut state.scrollbar, event, geometry, ctx.position, current) {

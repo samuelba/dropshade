@@ -74,6 +74,7 @@ pub fn build(config: &Config, prefers_light: bool, themes_dir: Option<&Path>) ->
             .filter(|bytes| !bytes.is_empty()),
         ime: config.input.ime,
         bindings: bindings(config, &mut warnings),
+        middle_click_paste_programs: config.input.middle_click_paste_programs.clone(),
     };
     let terminal = &config.terminal;
     Settings {
@@ -385,13 +386,18 @@ mod tests {
     fn shell_and_environment_are_passed_on() {
         let settings = settings(
             "[terminal]\nshell = \"/bin/zsh\"\nshell_args = [\"-l\"]\nscrollback = \"unlimited\"\n\
-             [terminal.env]\nEDITOR = \"nvim\"\n[input]\nshift_enter = \"\"\ncopy_on_select = true\n",
+             [terminal.env]\nEDITOR = \"nvim\"\n[input]\nshift_enter = \"\"\ncopy_on_select = true\n\
+             middle_click_paste_programs = [\"zellij\"]\n",
         );
         assert_eq!(settings.shell, Some(("/bin/zsh".into(), vec!["-l".into()])));
         assert_eq!(settings.env.get("EDITOR").map(String::as_str), Some("nvim"));
         assert_eq!(settings.scrollback_lines, usize::MAX);
         assert_eq!(settings.input.shift_enter, None);
         assert!(settings.copy_on_select);
+        assert_eq!(
+            settings.input.middle_click_paste_programs,
+            vec!["zellij".to_owned()]
+        );
     }
 
     #[test]

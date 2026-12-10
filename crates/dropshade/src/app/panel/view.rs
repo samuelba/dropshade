@@ -557,6 +557,12 @@ fn input(ctx: Ctx<'_>) -> Element<'static, Message> {
             "Selections always go to the primary selection; this also copies them to the clipboard.",
             ctx.colors,
         ),
+        hinted(
+            text_row(ctx, "Middle-click pastes in", Field::MiddleClickPaste, "No programs"),
+            "Programs that use the mouse but leave middle-click to Dropshade, so it pastes without \
+             Shift. Process names separated by spaces, e.g. zellij distrobox.",
+            ctx.colors,
+        ),
     ]
     .spacing(12)
     .into()

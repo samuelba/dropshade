@@ -22,6 +22,9 @@ pub struct InputConfig {
     pub ime: bool,
     /// User keybindings, consulted before the default shortcuts.
     pub bindings: Vec<Binding>,
+    /// Foreground programs whose mouse mode leaves middle-click to the terminal, which then
+    /// pastes the primary selection.
+    pub middle_click_paste_programs: Vec<String>,
 }
 
 impl Default for InputConfig {
@@ -30,6 +33,7 @@ impl Default for InputConfig {
             shift_enter: Some(b"\x1b\r".to_vec()),
             ime: true,
             bindings: Vec::new(),
+            middle_click_paste_programs: vec!["zellij".into()],
         }
     }
 }

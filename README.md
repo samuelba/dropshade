@@ -160,6 +160,8 @@ saves straight into `config.toml`, keeping its comments.
 When a program uses the mouse itself (zellij, tmux, vim with `mouse=a`, ...), clicks go to it.
 Hold **Shift** to click, select and open the menu in Dropshade instead, right-click the empty
 part of the tab bar, or press Ctrl+, for Settings.
+Middle-click pastes without Shift in zellij, though; Settings › Input › Middle-click pastes in
+(`middle_click_paste_programs`) lists the programs where it does.
 
 ### Splits
 

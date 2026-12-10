@@ -269,6 +269,9 @@ pub struct Input {
     pub ime: bool,
     /// Also copy selections to the clipboard (they always go to the primary selection).
     pub copy_on_select: bool,
+    /// Programs (process names, e.g. "zellij") whose mouse mode does not get middle-click: it
+    /// pastes the primary selection instead, as Shift+middle-click does.
+    pub middle_click_paste_programs: Vec<String>,
 }
 
 impl Default for Input {
@@ -277,6 +280,7 @@ impl Default for Input {
             shift_enter: "\u{1b}\r".into(),
             ime: true,
             copy_on_select: false,
+            middle_click_paste_programs: vec!["zellij".into()],
         }
     }
 }
