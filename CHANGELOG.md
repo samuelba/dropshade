@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/samuelba/dropshade/compare/v0.14.9...v0.15.0) (2026-12-10)
+
+
+### Features
+
+* middle-click pastes in chosen mouse-mode programs (@samuelba) ([194fb84](https://github.com/samuelba/dropshade/commit/194fb84f22654b0f07ebd68b4cfce658d9cb901a))
+
 ## [0.14.9](https://github.com/samuelba/dropshade/compare/v0.14.8...v0.14.9) (2026-12-07)
 
 
