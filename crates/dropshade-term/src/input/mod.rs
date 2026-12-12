@@ -53,6 +53,11 @@ pub fn encode(press: KeyPress<'_>, mode: TermMode, config: &InputConfig) -> Opti
     if press.modifiers.logo() {
         return None;
     }
+    let composed = composed_key(press);
+    let press = KeyPress {
+        key: composed.as_ref().unwrap_or(press.key),
+        ..press
+    };
     if mode.intersects(TermMode::KITTY_KEYBOARD_PROTOCOL) {
         match kitty::encode(press, mode) {
             kitty::Encoding::Bytes(bytes) => return Some(bytes),
@@ -67,6 +72,16 @@ pub fn encode(press: KeyPress<'_>, mode: TermMode, config: &InputConfig) -> Opti
             .text
             .filter(|t| !t.is_empty())
             .map(|t| t.as_bytes().to_vec()),
+    }
+}
+
+/// A dead key followed by Space arrives as Space carrying the composed character, such as `~`.
+fn composed_key(press: KeyPress<'_>) -> Option<Key> {
+    match (press.key, press.text) {
+        (Key::Named(Named::Space), Some(text)) if !text.is_empty() && text != " " => {
+            Some(Key::Character(text.into()))
+        }
+        _ => None,
     }
 }
 
@@ -398,5 +413,45 @@ mod tests {
     fn bare_modifiers_send_nothing() {
         assert_eq!(named(Named::Shift, Modifiers::SHIFT), None);
         assert_eq!(named(Named::Control, Modifiers::CTRL), None);
+    }
+
+    #[test]
+    fn dead_key_then_space_sends_the_composed_character() {
+        let space = Key::Named(Named::Space);
+        assert_eq!(
+            press(space.clone(), Modifiers::empty(), Some("~")),
+            Some(b"~".to_vec())
+        );
+        assert_eq!(
+            press(space.clone(), Modifiers::empty(), Some("^")),
+            Some(b"^".to_vec())
+        );
+        assert_eq!(
+            press(space, Modifiers::empty(), Some(" ")),
+            Some(b" ".to_vec())
+        );
+    }
+
+    #[test]
+    fn dead_key_pressed_twice_sends_the_composed_character() {
+        assert_eq!(
+            press(Key::Unidentified, Modifiers::empty(), Some("~")),
+            Some(b"~".to_vec())
+        );
+    }
+
+    #[test]
+    fn dead_key_then_space_sends_the_composed_character_in_kitty_mode() {
+        let key = Key::Named(Named::Space);
+        let bytes = encode(
+            KeyPress {
+                key: &key,
+                modifiers: Modifiers::empty(),
+                text: Some("~"),
+            },
+            TermMode::DISAMBIGUATE_ESC_CODES,
+            &InputConfig::default(),
+        );
+        assert_eq!(bytes, Some(b"~".to_vec()));
     }
 }
