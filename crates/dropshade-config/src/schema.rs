@@ -374,6 +374,8 @@ pub struct Window {
     pub hide_on_unfocus: bool,
     /// Show an icon in the panel's tray, outside GNOME where the extension adds its own.
     pub tray_icon: bool,
+    /// Keep the renderer up while the terminal is hidden, on layer-shell desktops.
+    pub keep_renderer: bool,
 }
 
 impl Default for Window {
@@ -389,6 +391,7 @@ impl Default for Window {
             animation_duration: 180,
             hide_on_unfocus: false,
             tray_icon: true,
+            keep_renderer: true,
         }
     }
 }

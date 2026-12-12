@@ -32,11 +32,12 @@ impl App {
     }
 
     pub fn view(&self, window: iced::window::Id) -> Element<'_, Message> {
-        if self
-            .dropdown
-            .as_ref()
-            .is_some_and(|dropdown| dropdown.id == window && dropdown.measuring())
-        {
+        let blank = match &self.dropdown {
+            Some(dropdown) if dropdown.id == window => dropdown.measuring(),
+            // The surface that keeps the renderer up, or a drop-down that is closing.
+            _ => self.host == Host::Layer,
+        };
+        if blank {
             return Space::new().into();
         }
         let mut layers = vec![self.body()];

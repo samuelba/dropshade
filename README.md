@@ -343,6 +343,11 @@ These compositors support [layer shell](https://wayland.app/protocols/wlr-layer-
 so no extension is needed: Dropshade slides down over your windows by itself, on the screen in
 `window.monitor`, sized and animated by the `[window]` settings.
 
+While the terminal is hidden, Dropshade keeps its renderer running so that it drops down at once.
+That keeps the GPU it draws with awake, which costs battery on a laptop whose dedicated GPU
+would otherwise sleep. Turn it off with Settings → Window → Stay ready while hidden or
+`window.keep_renderer = false`: the terminal then takes longer to appear.
+
 While Dropshade runs, its icon sits in the panel's tray: COSMIC's Notifications Tray (add the
 applet to the panel if it is not there) or KDE Plasma's System Tray. A click shows or hides the
 terminal; the icon's menu also opens the settings or the About dialog. Turn it off with

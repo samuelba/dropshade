@@ -5,6 +5,10 @@
 //! shrinks to the configured fraction and slides in by animating its margin to the top or bottom
 //! edge, from beyond that edge to where it sits. Layer-shell offers no surface opacity to fade
 //! it with, so "fade" appears and disappears at once, like "none".
+//!
+//! Hiding closes the surface, and every show opens a new one, which the compositor focuses.
+//! A second, invisible surface stays open meanwhile: without any surface the renderer is torn
+//! down, and setting it up again, waking a suspended GPU, delays the next show.
 
 use std::time::{Duration, Instant};
 
@@ -19,6 +23,25 @@ use super::Message;
 use crate::screens::{self, Screen};
 
 pub const NAMESPACE: &str = "dropshade";
+const KEEP_ALIVE_NAMESPACE: &str = "dropshade-keep-alive";
+
+/// Opens a transparent pixel behind everything, out of reach of the pointer and the keyboard.
+pub fn keep_alive() -> (window::Id, Task<Message>) {
+    let id = window::Id::unique();
+    let settings = NewLayerShellSettings {
+        size: Some((1, 1)),
+        layer: Layer::Background,
+        anchor: Anchor::Top | Anchor::Left,
+        exclusive_zone: None,
+        margin: None,
+        keyboard_interactivity: KeyboardInteractivity::None,
+        output_option: OutputOption::Active,
+        events_transparent: true,
+        namespace: Some(KEEP_ALIVE_NAMESPACE.to_owned()),
+    };
+    let open = layer(None, LayerShellCustomAction::NewLayerShell { settings, id });
+    (id, open)
+}
 
 #[derive(Debug)]
 pub struct Dropdown {
