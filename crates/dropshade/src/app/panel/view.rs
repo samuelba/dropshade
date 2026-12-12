@@ -348,6 +348,7 @@ fn window(
         slider_row(ctx, Slider::Animation),
         switch(ctx, "Hide when unfocused", Switch::HideOnUnfocus),
         tray_icon(ctx, host),
+        keep_renderer(ctx, host),
     ]
     .spacing(12)
     .into()
@@ -361,6 +362,18 @@ fn tray_icon(ctx: Ctx<'_>, host: Host) -> Element<'static, Message> {
     hinted(
         switch(ctx, "Tray icon", Switch::TrayIcon),
         "In COSMIC's Notifications Tray or KDE Plasma's System Tray.",
+        ctx.colors,
+    )
+}
+
+/// The switch that keeps the renderer up; only a layer-shell drop-down closes while hidden.
+fn keep_renderer(ctx: Ctx<'_>, host: Host) -> Element<'static, Message> {
+    if host != Host::Layer {
+        return Space::new().into();
+    }
+    hinted(
+        switch(ctx, "Stay ready while hidden", Switch::KeepRenderer),
+        "Drops down at once, but keeps the GPU awake. Turn off to save battery.",
         ctx.colors,
     )
 }

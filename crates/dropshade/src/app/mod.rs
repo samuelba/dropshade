@@ -455,7 +455,7 @@ impl App {
                     let hotkey = self.config.window.hotkey.clone();
                     self.bind_hotkey(&hotkey);
                 }
-                return self.publish_window_settings();
+                return Task::batch([self.keep_renderer(), self.publish_window_settings()]);
             }
             Err(error) => {
                 tracing::warn!(%error, "keeping the previous configuration");

@@ -238,7 +238,8 @@ mod tests {
     fn window_section_configures_the_drop_down() {
         let config = parse_str(
             "[window]\nhotkey = \"<Super>grave\"\nwidth = 0.8\nheight = 0.4\nmonitor = \"DP-1\"\n\
-             animation_duration = 0\nhide_on_unfocus = true\ntray_icon = false\n",
+             animation_duration = 0\nhide_on_unfocus = true\ntray_icon = false\n\
+             keep_renderer = false\n",
         )
         .expect("valid");
         assert_eq!(config.window.hotkey, "<Super>grave");
@@ -251,6 +252,8 @@ mod tests {
         assert!(config.window.hide_on_unfocus);
         assert!(!config.window.tray_icon);
         assert!(Window::default().tray_icon);
+        assert!(!config.window.keep_renderer);
+        assert!(Window::default().keep_renderer);
         assert_eq!(
             parse_str("[window]\nmonitor = \"primary\"")
                 .expect("valid")

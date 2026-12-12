@@ -223,6 +223,7 @@ pub enum Switch {
     Scrollbar,
     HideOnUnfocus,
     TrayIcon,
+    KeepRenderer,
     UnlimitedScrollback,
     ScrollOnOutput,
     ScrollOnKeystroke,
@@ -251,6 +252,7 @@ impl Switch {
             Self::Scrollbar => config.appearance.scrollbar,
             Self::HideOnUnfocus => config.window.hide_on_unfocus,
             Self::TrayIcon => config.window.tray_icon,
+            Self::KeepRenderer => config.window.keep_renderer,
             Self::UnlimitedScrollback => {
                 matches!(config.terminal.scrollback, Scrollback::Keyword(_))
             }
@@ -278,6 +280,7 @@ impl Switch {
             Self::Scrollbar => ("appearance", "scrollbar"),
             Self::HideOnUnfocus => ("window", "hide_on_unfocus"),
             Self::TrayIcon => ("window", "tray_icon"),
+            Self::KeepRenderer => ("window", "keep_renderer"),
             Self::ScrollOnOutput => ("terminal", "scroll_on_output"),
             Self::ScrollOnKeystroke => ("terminal", "scroll_on_keystroke"),
             Self::Ime => ("input", "ime"),

@@ -121,6 +121,11 @@ hide_on_unfocus = false
 # click shows or hides the terminal, its menu opens the settings. On GNOME the extension adds
 # its own icon to the top bar instead.
 tray_icon = true
+# Keep the renderer running while the terminal is hidden, so that it drops down at once. This
+# keeps the GPU it draws with awake. Turn it off to let that GPU sleep, on a laptop running on
+# battery for example: the terminal then takes longer to appear. Applies on COSMIC, KDE Plasma,
+# Sway, Hyprland and other layer-shell desktops.
+keep_renderer = true
 
 [session]
 # Reopen the tabs (their names and directories) that were open when Dropshade last quit.

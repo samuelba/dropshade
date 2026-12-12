@@ -45,10 +45,20 @@ impl App {
         open.discard()
     }
 
-    /// Opens the surface that keeps the renderer up while the drop-down is closed. When the
-    /// compositor closes it, with its screen, the next show opens it again.
+    /// Opens the surface that keeps the renderer up while the drop-down is closed, or closes it
+    /// when the setting is off. When the compositor closes it, with its screen, the next show
+    /// opens it again.
     pub(super) fn keep_renderer(&mut self) -> Task<Message> {
-        if self.host != Host::Layer || self.keep_alive.is_some() {
+        if self.host != Host::Layer {
+            return Task::none();
+        }
+        if !self.config.window.keep_renderer {
+            return self
+                .keep_alive
+                .take()
+                .map_or_else(Task::none, window::close);
+        }
+        if self.keep_alive.is_some() {
             return Task::none();
         }
         let (id, open) = dropdown::keep_alive();
