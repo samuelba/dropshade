@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 pub use error::ConfigError;
 pub use schema::{
-    AnsiColors, Appearance, Binding, ColorOverrides, Config, CursorColors, CursorShape, Font,
+    AnsiColors, Appearance, Binding, ColorOverrides, Config, CursorColors, CursorShape, Font, Gpu,
     Input, Monitor, Monitors, Notifications, PrimaryColors, Scrollback, SelectionColors, Session,
     TabBarPosition, TabWidth, Terminal, ThemeChoice, Unlimited, Updates, Window, WindowAlign,
     WindowAnimation, WindowVerticalAlign,
@@ -239,7 +239,7 @@ mod tests {
         let config = parse_str(
             "[window]\nhotkey = \"<Super>grave\"\nwidth = 0.8\nheight = 0.4\nmonitor = \"DP-1\"\n\
              animation_duration = 0\nhide_on_unfocus = true\ntray_icon = false\n\
-             keep_renderer = false\n",
+             keep_renderer = false\ngpu = \"integrated\"\n",
         )
         .expect("valid");
         assert_eq!(config.window.hotkey, "<Super>grave");
@@ -254,6 +254,8 @@ mod tests {
         assert!(Window::default().tray_icon);
         assert!(!config.window.keep_renderer);
         assert!(Window::default().keep_renderer);
+        assert_eq!(config.window.gpu, Gpu::Integrated);
+        assert_eq!(Window::default().gpu, Gpu::Discrete);
         assert_eq!(
             parse_str("[window]\nmonitor = \"primary\"")
                 .expect("valid")

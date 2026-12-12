@@ -126,6 +126,10 @@ tray_icon = true
 # battery for example: the terminal then takes longer to appear. Applies on COSMIC, KDE Plasma,
 # Sway, Hyprland and other layer-shell desktops.
 keep_renderer = true
+# The GPU that draws the terminal, on a laptop with an integrated and a discrete one:
+# "discrete" (the faster one) or "integrated" (lets the discrete one sleep, to save battery).
+# Read when Dropshade starts. WGPU_POWER_PREF=low or high in the environment overrides it.
+gpu = "discrete"
 
 [session]
 # Reopen the tabs (their names and directories) that were open when Dropshade last quit.

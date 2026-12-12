@@ -84,6 +84,7 @@ pub enum Choice {
     Align,
     VerticalAlign,
     Animation,
+    Gpu,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -437,6 +438,7 @@ impl App {
                 self.write("window", "vertical_align", SettingValue::Text(name))
             }
             Choice::Animation => self.write("window", "animation", SettingValue::Text(name)),
+            Choice::Gpu => self.write("window", "gpu", SettingValue::Text(name)),
         }
     }
 

@@ -27,6 +27,7 @@ const TAB_WIDTHS: [&str; 2] = ["fixed", "fit"];
 const ALIGNMENTS: [&str; 3] = ["left", "center", "right"];
 const VERTICAL_ALIGNMENTS: [&str; 3] = ["top", "center", "bottom"];
 const ANIMATIONS: [&str; 4] = ["slide-top", "slide-bottom", "fade", "none"];
+const GPUS: [&str; 2] = ["discrete", "integrated"];
 const CURSOR_SHAPES: [&str; 3] = ["block", "beam", "underline"];
 
 /// Everything a section needs to draw itself.
@@ -349,6 +350,7 @@ fn window(
         switch(ctx, "Hide when unfocused", Switch::HideOnUnfocus),
         tray_icon(ctx, host),
         keep_renderer(ctx, host),
+        gpu(ctx),
     ]
     .spacing(12)
     .into()
@@ -374,6 +376,19 @@ fn keep_renderer(ctx: Ctx<'_>, host: Host) -> Element<'static, Message> {
     hinted(
         switch(ctx, "Stay ready while hidden", Switch::KeepRenderer),
         "Drops down at once, but keeps the GPU awake. Turn off to save battery.",
+        ctx.colors,
+    )
+}
+
+fn gpu(ctx: Ctx<'_>) -> Element<'static, Message> {
+    hinted(
+        choice(
+            "GPU",
+            strings(&GPUS),
+            ctx.config.window.gpu.as_str(),
+            Choice::Gpu,
+        ),
+        "Integrated lets a laptop's discrete GPU sleep. Applies when Dropshade starts again.",
         ctx.colors,
     )
 }

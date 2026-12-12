@@ -376,6 +376,8 @@ pub struct Window {
     pub tray_icon: bool,
     /// Keep the renderer up while the terminal is hidden, on layer-shell desktops.
     pub keep_renderer: bool,
+    /// The GPU that draws the terminal, read when Dropshade starts.
+    pub gpu: Gpu,
 }
 
 impl Default for Window {
@@ -392,6 +394,27 @@ impl Default for Window {
             hide_on_unfocus: false,
             tray_icon: true,
             keep_renderer: true,
+            gpu: Gpu::default(),
+        }
+    }
+}
+
+/// The GPU that draws the terminal, on a machine with an integrated and a discrete one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Gpu {
+    /// The discrete GPU: the fastest, and the hungriest.
+    #[default]
+    Discrete,
+    /// The integrated GPU, which lets the discrete one sleep.
+    Integrated,
+}
+
+impl Gpu {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Discrete => "discrete",
+            Self::Integrated => "integrated",
         }
     }
 }
