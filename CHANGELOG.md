@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.16.0](https://github.com/samuelba/dropshade/compare/v0.15.0...v0.16.0) (2026-12-13)
+
+
+### Features
+
+* **window:** add gpu to draw on the integrated GPU ([1da80f2](https://github.com/samuelba/dropshade/commit/1da80f20145bba393549f7fdd79df3da6a74a0f9))
+* **window:** add gpu to draw on the integrated GPU ([0da6884](https://github.com/samuelba/dropshade/commit/0da6884a4fc12771ddffff5b11152ec50e2be005))
+* **window:** add keep_renderer to let the GPU sleep while hidden ([9bc09aa](https://github.com/samuelba/dropshade/commit/9bc09aa8355ed5167994455a5595671bf98b6f03))
+
+
+### Bug Fixes
+
+* **deps:** replace the yanked owned_ttf_parser 0.25.1 ([3df7b47](https://github.com/samuelba/dropshade/commit/3df7b4713601f2359d923bfd7ddaf8ef0a9dede6))
+* **input:** send the composed character for a dead key followed by Space ([153fd8e](https://github.com/samuelba/dropshade/commit/153fd8e4b4a2a75f5268b0d905222a9f1940ceff))
+* **packaging:** declare the apt repository's architectures ([2f68ba5](https://github.com/samuelba/dropshade/commit/2f68ba581640363ebed67a632d95ae2e6a9f25f6))
+
+
+### Performance Improvements
+
+* keep the layer-shell drop-down parked while hidden ([b1acd7b](https://github.com/samuelba/dropshade/commit/b1acd7b5a67d0f5fd2b90f905c588853d74dce3f))
+* keep the renderer up while the layer-shell drop-down is hidden ([9c22707](https://github.com/samuelba/dropshade/commit/9c227074d7f0233e378484e2c20d9fd8474db92c))
+
 ## [0.15.0](https://github.com/samuelba/dropshade/compare/v0.14.9...v0.15.0) (2026-12-10)
 
 
