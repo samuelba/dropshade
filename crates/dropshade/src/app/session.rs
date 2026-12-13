@@ -54,7 +54,7 @@ pub fn spawn(
     let options = SpawnOptions {
         command,
         working_directory,
-        env,
+        env: crate::gpu::shell_env(env),
         scrollback_lines: settings.scrollback_lines,
         cursor_style: settings.cursor_style,
         cell: settings.style.cell,

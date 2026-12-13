@@ -251,6 +251,11 @@ Each entry is a model (as Settings lists it), a connector such as `DP-1`, `"poin
 under the mouse pointer) or `"primary"`. Models are the safer choice because docks often number
 the connectors differently; use connectors for two screens of the same model.
 
+GPU: on a laptop with an integrated and a discrete GPU, Dropshade draws with the discrete one.
+`window.gpu = "integrated"` (Settings → Window → GPU) moves it to the integrated GPU, so the
+discrete one can sleep. Unlike other settings it applies when Dropshade starts again.
+`WGPU_POWER_PREF=low` or `high` in Dropshade's environment takes precedence over it.
+
 ## Shell integration
 
 Bash and zsh tell Dropshade where each prompt, command and command output is (with OSC 133
