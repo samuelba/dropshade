@@ -192,6 +192,9 @@ pub struct Terminal {
     /// Whether inline images are shown, so the terminal reports sixel support.
     images_enabled: bool,
     graphemes: Arc<GraphemeMode>,
+    /// The replayed output, until the terminal gets input or is cleared. An untouched terminal is
+    /// saved as this again, so restarts do not pile up empty prompts.
+    untouched_replay: Mutex<Option<Vec<u8>>>,
     size: GridSize,
     cell: CellSize,
     title: Option<String>,
@@ -272,6 +275,7 @@ impl Terminal {
             images,
             images_enabled: options.images,
             graphemes,
+            untouched_replay: Mutex::new(options.replay),
             size: options.size,
             cell: options.cell,
             title: None,
@@ -311,8 +315,19 @@ impl Terminal {
         frame::build(&term, palette, &graphics::lock(&self.images))
     }
 
+    /// Sends input to the shell.
     pub fn write(&self, bytes: impl Into<Cow<'static, [u8]>>) {
+        self.forget_replay();
+        self.reply(bytes);
+    }
+
+    /// Answers a query from a program, which is not the user doing something in the terminal.
+    fn reply(&self, bytes: impl Into<Cow<'static, [u8]>>) {
         self.send(Msg::Input(bytes.into()));
+    }
+
+    fn forget_replay(&self) {
+        lock(&self.untouched_replay).take();
     }
 
     pub fn resize(&mut self, size: GridSize) {
@@ -358,6 +373,7 @@ impl Terminal {
     /// A full reset: the emulator state, the screen and the scrollback.
     pub fn reset_and_clear(&mut self) {
         self.clear_search();
+        self.forget_replay();
         reset::full(&mut self.term.lock());
         self.graphemes.reset();
         lock(&self.marks).clear();
@@ -476,13 +492,17 @@ impl Terminal {
         })
     }
 
-    /// The shell's current directory, so new tabs can open where the user is working.
     /// The last `max_lines` lines of the main screen as bytes that draw them again; see
-    /// [`SpawnOptions::replay`]. Leaves the alternate screen, so call it only when quitting.
+    /// [`SpawnOptions::replay`]. A terminal that got no input since its own replay gives that
+    /// replay back. Leaves the alternate screen, so call it only when quitting.
     pub fn dump_scrollback(&self, max_lines: usize) -> Vec<u8> {
+        if let Some(replay) = &*lock(&self.untouched_replay) {
+            return replay.clone();
+        }
         replay::dump_main_screen(&mut self.term.lock(), max_lines)
     }
 
+    /// The shell's current directory, so new tabs can open where the user is working.
     pub fn working_directory(&self) -> Option<PathBuf> {
         std::fs::read_link(format!("/proc/{}/cwd", self.child_pid)).ok()
     }
@@ -885,17 +905,17 @@ impl Terminal {
                 Some(Notice::TitleChanged)
             }
             Event::PtyWrite(text) => {
-                self.write(device_attributes(text, self.images_enabled).into_bytes());
+                self.reply(device_attributes(text, self.images_enabled).into_bytes());
                 None
             }
             Event::TextAreaSizeRequest(format) => {
-                self.write(format(self.size.window_size(self.cell)).into_bytes());
+                self.reply(format(self.size.window_size(self.cell)).into_bytes());
                 None
             }
             Event::ColorRequest(index, format) => {
                 let overridden = self.term.lock().colors()[index];
                 let color = overridden.unwrap_or_else(|| palette.indexed(index));
-                self.write(format(color).into_bytes());
+                self.reply(format(color).into_bytes());
                 None
             }
             Event::Bell => Some(Notice::Bell),
@@ -925,8 +945,8 @@ impl Drop for Terminal {
     }
 }
 
-fn lock(marks: &Mutex<PromptMarks>) -> MutexGuard<'_, PromptMarks> {
-    marks.lock().unwrap_or_else(PoisonError::into_inner)
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The emulator's reply to a primary device attributes request (DA1) says "VT102"; with images
@@ -1039,8 +1059,8 @@ mod tests {
         terminal
     }
 
-    #[test]
-    fn replayed_output_sits_above_the_shells() {
+    /// A terminal that replayed `old` and whose shell then printed `new`.
+    fn restored_terminal() -> Terminal {
         let options = SpawnOptions {
             command: Some(("sh".into(), vec!["-c".into(), "printf new; sleep 5".into()])),
             replay: Some(b"old\r\n".to_vec()),
@@ -1055,7 +1075,39 @@ mod tests {
             );
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
+        terminal
+    }
+
+    #[test]
+    fn replayed_output_sits_above_the_shells() {
+        let terminal = restored_terminal();
         assert_eq!(terminal.term.lock().grid()[Line(0)][Column(0)].c, 'o');
+    }
+
+    #[test]
+    fn an_untouched_restored_terminal_is_saved_as_it_was() {
+        let mut terminal = restored_terminal();
+        assert_eq!(terminal.dump_scrollback(100), b"old\r\n");
+        // A shell asking about the terminal while it starts is not the user doing something.
+        terminal.handle_event(Event::PtyWrite("\x1b[0n".into()), &Palette::default());
+        assert_eq!(terminal.dump_scrollback(100), b"old\r\n");
+    }
+
+    #[test]
+    fn a_restored_terminal_that_got_input_is_saved_anew() {
+        let terminal = restored_terminal();
+        terminal.write(&b"x"[..]);
+        let saved = String::from_utf8(terminal.dump_scrollback(100)).expect("text");
+        assert!(saved.starts_with("old\r\nnew"), "saved: {saved:?}");
+        assert!(saved.contains("restored"), "saved: {saved:?}");
+    }
+
+    #[test]
+    fn a_cleared_restored_terminal_does_not_keep_the_old_text() {
+        let mut terminal = restored_terminal();
+        terminal.reset_and_clear();
+        let saved = String::from_utf8(terminal.dump_scrollback(100)).expect("text");
+        assert!(!saved.contains("old"), "saved: {saved:?}");
     }
 
     #[test]
