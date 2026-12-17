@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.1](https://github.com/samuelba/dropshade/compare/v0.16.0...v0.16.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **session:** save an untouched restored pane as it was (@samuelba) ([7fbc56e](https://github.com/samuelba/dropshade/commit/7fbc56efca462cdd2c0cd07eef1da738c0ebc0dd))
+* **tabs:** draw the active tab's accent on the edge facing the terminal (@samuelba) ([87e2ea9](https://github.com/samuelba/dropshade/commit/87e2ea91679a92cd5368dafd34111db77daba723))
+
 ## [0.16.0](https://github.com/samuelba/dropshade/compare/v0.15.0...v0.16.0) (2026-12-13)
 
 
