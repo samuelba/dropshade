@@ -429,8 +429,9 @@ Dropshade remembers your tabs: their order, names, splits and directories are sa
 With `[session] restore_scrollback = true`, each pane also comes back showing the last 2000 lines
 it had, above a `── restored ──` line and a fresh shell. The text is written to
 `~/.local/state/dropshade/scrollback` when Dropshade quits (readable only by you) and removed once
-it is restored. Whatever was on screen goes to disk, passwords and tokens included, so this is off
-by default. A crash keeps no scrollback.
+it is restored. A restored pane you typed nothing in is saved as it was, without another empty
+prompt. Whatever was on screen goes to disk, passwords and tokens included, so this is off by
+default. A crash keeps no scrollback.
 
 Layouts are named sets of tabs in `~/.config/dropshade/layouts/<name>.toml`:
 
