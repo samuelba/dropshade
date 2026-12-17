@@ -385,44 +385,7 @@ fn entry<'a, T>(
         icon_button(CLOSE_LABEL, close_color, colors).on_press(TabMessage::RequestClose(tab.id));
     let body = row![label, close].spacing(SPACING).align_y(iced::Center);
 
-    let indicator = container(Space::new()).style(move |_| {
-        container::Style::default().background(if active {
-            colors.accent
-        } else {
-            Color::TRANSPARENT
-        })
-    });
-    let content: Element<'a, TabMessage> = if state.position.is_horizontal() {
-        column![
-            container(body)
-                .padding(Padding {
-                    top: 4.0,
-                    right: LABEL_PADDING_RIGHT,
-                    bottom: 2.0,
-                    left: LABEL_PADDING_LEFT
-                })
-                .height(Fill)
-                .center_y(Fill),
-            indicator.width(Fill).height(ACCENT_THICKNESS),
-        ]
-        .into()
-    } else {
-        row![
-            indicator.width(ACCENT_THICKNESS).height(Fill),
-            container(body)
-                .padding(Padding {
-                    top: 6.0,
-                    right: VERTICAL_LABEL_PADDING_RIGHT,
-                    bottom: 6.0,
-                    left: VERTICAL_LABEL_PADDING_LEFT
-                })
-                .width(Fill),
-        ]
-        .height(Length::Shrink)
-        .into()
-    };
-
-    let tab_box = container(content)
+    let tab_box = container(with_accent(body.into(), active, state))
         .clip(true)
         .style(move |_| colors.tab_style(active, hovered, opacity));
     let tab_box = if state.position.is_horizontal() {
@@ -440,6 +403,62 @@ fn entry<'a, T>(
         .on_enter(TabMessage::Entered(tab.id))
         .on_exit(TabMessage::Exited(tab.id))
         .into()
+}
+
+/// A tab's `body` with the active tab's accent along the edge facing the terminal, so the tab
+/// looks attached to it.
+fn with_accent<'a>(
+    body: Element<'a, TabMessage>,
+    active: bool,
+    state: BarState<'_>,
+) -> Element<'a, TabMessage> {
+    let colors = state.colors;
+    let indicator = container(Space::new()).style(move |_| {
+        container::Style::default().background(if active {
+            colors.accent
+        } else {
+            Color::TRANSPARENT
+        })
+    });
+    if state.position.is_horizontal() {
+        let accent_on_top = state.position == BarPosition::Bottom;
+        let (top, bottom) = if accent_on_top {
+            (2.0, 4.0)
+        } else {
+            (4.0, 2.0)
+        };
+        let body = container(body)
+            .padding(Padding {
+                top,
+                right: LABEL_PADDING_RIGHT,
+                bottom,
+                left: LABEL_PADDING_LEFT,
+            })
+            .height(Fill)
+            .center_y(Fill);
+        let indicator = indicator.width(Fill).height(ACCENT_THICKNESS);
+        if accent_on_top {
+            column![indicator, body].into()
+        } else {
+            column![body, indicator].into()
+        }
+    } else {
+        let body = container(body)
+            .padding(Padding {
+                top: 6.0,
+                right: VERTICAL_LABEL_PADDING_RIGHT,
+                bottom: 6.0,
+                left: VERTICAL_LABEL_PADDING_LEFT,
+            })
+            .width(Fill);
+        let indicator = indicator.width(ACCENT_THICKNESS).height(Fill);
+        let tab = if state.position == BarPosition::Left {
+            row![body, indicator]
+        } else {
+            row![indicator, body]
+        };
+        tab.height(Length::Shrink).into()
+    }
 }
 
 /// A dot in front of the label of a tab that rang the bell (accent) or printed output (muted).
