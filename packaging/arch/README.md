@@ -7,6 +7,15 @@
 release-please bumps `pkgver` in both. The checksums stay `SKIP` here;
 `scripts/aur-publish.sh` fills them in when publishing.
 
+Both download release files that `scripts/sign-release.sh` signed with the repository key
+(`packaging/repo/dropshade.asc`), and list it in `validpgpkeys`, so makepkg checks the
+`.sig` next to each tarball. AUR helpers fetch the key from keyserver.ubuntu.com on their own; with
+plain makepkg, import it first:
+
+```sh
+gpg --recv-keys D8EEAF75CF91C1CE7DCD8375D437AC798AE737C2
+```
+
 ## Publishing to the AUR
 
 Each release publishes both packages through the AUR workflow

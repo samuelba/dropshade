@@ -18,8 +18,10 @@ optdepends=(
     'libxrandr: X11 sessions'
 )
 options=('!debug' '!lto')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"{,.sig})
+sha256sums=('SKIP' 'SKIP')
+# Dropshade repository (packaging/repo/dropshade.asc)
+validpgpkeys=('D8EEAF75CF91C1CE7DCD8375D437AC798AE737C2')
 
 prepare() {
     cd "$pkgname-$pkgver"
