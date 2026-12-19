@@ -19,10 +19,12 @@ optdepends=(
 provides=("$_name")
 conflicts=("$_name")
 options=('!debug' '!strip')
-source_x86_64=("$url/releases/download/v$pkgver/$_name-$pkgver-x86_64-linux.tar.gz")
-source_aarch64=("$url/releases/download/v$pkgver/$_name-$pkgver-aarch64-linux.tar.gz")
-sha256sums_x86_64=('SKIP')
-sha256sums_aarch64=('SKIP')
+source_x86_64=("$url/releases/download/v$pkgver/$_name-$pkgver-x86_64-linux.tar.gz"{,.sig})
+source_aarch64=("$url/releases/download/v$pkgver/$_name-$pkgver-aarch64-linux.tar.gz"{,.sig})
+sha256sums_x86_64=('SKIP' 'SKIP')
+sha256sums_aarch64=('SKIP' 'SKIP')
+# Dropshade repository (packaging/repo/dropshade.asc)
+validpgpkeys=('D8EEAF75CF91C1CE7DCD8375D437AC798AE737C2')
 
 package() {
     cd "$_name-$pkgver-$CARCH-linux"

@@ -26,6 +26,9 @@ fi
 rm -rf -- "$stage"
 mkdir -p "$stage"
 cp "$pkgbuild" "$dist/$tarball" "$stage/"
+# The release is signed only after CI built it; --skipinteg skips the check, but makepkg still
+# wants the file.
+: >"$stage/$tarball.sig"
 (cd "$stage" && PKGDEST="$dist" makepkg --force --cleanbuild --skipinteg --nodeps)
 
 package="$(ls "$dist"/dropshade-bin-"$version"-*-"$arch".pkg.tar.zst)"
