@@ -128,6 +128,169 @@ fn pixel_scrolling_is_converted_to_lines() {
     assert_eq!(scrolled, Some((Interaction::Scroll(-2), Status::Captured)));
 }
 
+fn pixels(y: f32) -> mouse::ScrollDelta {
+    mouse::ScrollDelta::Pixels { x: 0.0, y }
+}
+
+fn notches(y: f32) -> mouse::ScrollDelta {
+    mouse::ScrollDelta::Lines { x: 0.0, y }
+}
+
+/// What a series of wheel events over one terminal publishes.
+fn wheel(terminal: &Terminal, deltas: &[mouse::ScrollDelta]) -> Vec<Interaction> {
+    wheel_with(terminal, &mut ViewState::default(), deltas)
+}
+
+fn wheel_with(
+    terminal: &Terminal,
+    state: &mut ViewState,
+    deltas: &[mouse::ScrollDelta],
+) -> Vec<Interaction> {
+    let inside = mouse::Cursor::Available(Point::new(12.0, 12.0));
+    deltas
+        .iter()
+        .filter_map(|&delta| {
+            let event = Event::Mouse(mouse::Event::WheelScrolled { delta });
+            update_with(terminal, state, &event, bounds(660.0, 404.0), inside)
+        })
+        .map(|(interaction, _)| interaction)
+        .collect()
+}
+
+/// A terminal whose program has turned on mouse reports.
+fn mouse_terminal() -> Terminal {
+    terminal_in_mode(
+        "\\033[?1000h\\033[?1006h",
+        TermMode::MOUSE_REPORT_CLICK | TermMode::SGR_MOUSE,
+    )
+}
+
+fn terminal_in_mode(sequence: &str, wanted: TermMode) -> Terminal {
+    let options = SpawnOptions {
+        command: Some((
+            "sh".into(),
+            vec!["-c".into(), format!("printf '{sequence}'; sleep 5")],
+        )),
+        cell: CELL,
+        ..SpawnOptions::default()
+    };
+    let terminal = Terminal::spawn(options).expect("spawn sh").0;
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while !terminal.mode().contains(wanted) {
+        assert!(Instant::now() < deadline, "the mode never turned on");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    terminal
+}
+
+fn wheel_down_report() -> Interaction {
+    Interaction::Input(b"\x1b[<65;1;1M".to_vec())
+}
+
+#[test]
+fn slow_touchpad_scrolling_adds_up_to_lines() {
+    let scrolled = wheel(&terminal(), &[pixels(-5.0); 7]);
+    assert_eq!(scrolled, vec![Interaction::Scroll(-1); 2]);
+}
+
+#[test]
+fn fractions_of_a_wheel_notch_add_up_to_lines() {
+    let scrolled = wheel(&terminal(), &[notches(0.125); 8]);
+    assert_eq!(scrolled, vec![Interaction::Scroll(1); 3]);
+}
+
+#[test]
+fn slow_scrolling_is_reported_to_the_program() {
+    let reports = wheel(&mouse_terminal(), &[pixels(-5.0); 6]);
+    assert_eq!(reports, vec![wheel_down_report(); 2]);
+}
+
+/// A wheel notch as layershellev passes it on: the axis source, the notch, then the same movement
+/// in pixels.
+fn layer_shell_notch() -> [mouse::ScrollDelta; 3] {
+    [pixels(-0.0), notches(-1.0), pixels(-15.0)]
+}
+
+#[test]
+fn a_wheel_notch_is_one_report() {
+    let terminal = mouse_terminal();
+    assert_eq!(
+        wheel(&terminal, &[notches(-1.0)]),
+        vec![wheel_down_report()]
+    );
+    assert_eq!(
+        wheel(&terminal, &layer_shell_notch().repeat(3)),
+        vec![wheel_down_report(); 3]
+    );
+}
+
+#[test]
+fn the_display_scale_does_not_change_how_far_the_wheel_goes() {
+    let terminal = mouse_terminal();
+    let style = style();
+    let input = InputConfig::default();
+    let inside = mouse::Cursor::Available(Point::new(12.0, 12.0));
+    let reports = |wheel_scale: WheelScale, deltas: &[mouse::ScrollDelta]| {
+        let view = TerminalView::new(&terminal, &style, &input, |interaction| interaction)
+            .wheel_scale(wheel_scale);
+        let mut state = ViewState::default();
+        deltas
+            .iter()
+            .filter_map(|&delta| {
+                let event = Event::Mouse(mouse::Event::WheelScrolled { delta });
+                let action = view.update(&mut state, &event, bounds(660.0, 404.0), inside)?;
+                action.into_inner().0
+            })
+            .collect::<Vec<_>>()
+    };
+    for scale in [1.25, 1.5, 2.0] {
+        let layer_shell = WheelScale {
+            notches: scale,
+            pixels: scale,
+        };
+        let clicks = [notches(-scale), pixels(-15.0 * scale)].repeat(4);
+        assert_eq!(reports(layer_shell, &clicks), vec![wheel_down_report(); 4]);
+        let touchpad = [pixels(-5.0 * scale); 6];
+        assert_eq!(
+            reports(layer_shell, &touchpad),
+            vec![wheel_down_report(); 2]
+        );
+    }
+}
+
+#[test]
+fn a_wheel_notch_scrolls_three_lines() {
+    let scrolled = wheel(&terminal(), &layer_shell_notch().repeat(2));
+    assert_eq!(scrolled, vec![Interaction::Scroll(-3); 2]);
+}
+
+#[test]
+fn shift_scrolls_locally_and_starts_a_new_step() {
+    let terminal = mouse_terminal();
+    let mut state = ViewState::default();
+    state.pointer.modifiers = Modifiers::SHIFT;
+    let scrolled = wheel_with(
+        &terminal,
+        &mut state,
+        &[notches(-1.0), pixels(-15.0), pixels(-12.0)],
+    );
+    assert_eq!(scrolled, vec![Interaction::Scroll(-3)]);
+
+    state.pointer.modifiers = Modifiers::empty();
+    assert_eq!(wheel_with(&terminal, &mut state, &[pixels(-5.0)]), vec![]);
+    assert_eq!(
+        wheel_with(&terminal, &mut state, &[pixels(-10.0)]),
+        vec![wheel_down_report()]
+    );
+}
+
+#[test]
+fn slow_scrolling_sends_arrows_on_the_alternate_screen() {
+    let terminal = terminal_in_mode("\\033[?1049h", TermMode::ALT_SCREEN);
+    let arrows = wheel(&terminal, &[pixels(-5.0); 7]);
+    assert_eq!(arrows, vec![Interaction::Input(b"\x1b[B".to_vec()); 2]);
+}
+
 #[test]
 fn alternate_scroll_sends_arrows_matching_cursor_mode() {
     assert_eq!(

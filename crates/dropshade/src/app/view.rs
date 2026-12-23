@@ -161,6 +161,7 @@ impl App {
         .active(focused)
         .split(split)
         .dim(dim)
+        .wheel_scale(self.host.wheel_scale(self.window_scale))
     }
 
     /// A strip above the terminal explaining configuration problems.

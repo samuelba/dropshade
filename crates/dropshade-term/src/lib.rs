@@ -39,6 +39,7 @@ pub use terminal::{
 pub use vi::{ViAction, ViScroll, ViSelection};
 pub use view::{
     Interaction, PointerState, ScrollPosition, TerminalView, TerminalWidget, ViewState, ViewStyle,
+    WheelScale,
 };
 
 /// Sets `TERM` and `COLORTERM` for child shells. Call once at startup, before spawning threads.

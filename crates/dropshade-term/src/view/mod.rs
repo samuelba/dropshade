@@ -3,6 +3,7 @@
 mod draw;
 mod pointer;
 mod scrollbar;
+mod wheel;
 mod widget;
 
 use std::time::Instant;
@@ -15,18 +16,18 @@ use iced::{Font, Point, Rectangle, Renderer, Theme, keyboard, mouse, window};
 use crate::colors::Palette;
 use crate::hints::HintInput;
 use crate::input::{self, InputConfig, KeyPress, Resolution, Shortcut};
-use crate::mouse::CellPosition;
+use crate::mouse::{CellPosition, reporting_active};
 use crate::size::{CellSize, GridSize, Side};
 use crate::terminal::{LinkSpan, SelectionKind, Terminal};
 use crate::vi::{self, ViAction};
 
 pub use pointer::PointerState;
 pub use scrollbar::ScrollPosition;
+pub use wheel::WheelScale;
 pub use widget::TerminalWidget;
 
 use scrollbar::{Outcome, ScrollbarState};
-
-const WHEEL_LINES_PER_NOTCH: f32 = 3.0;
+use wheel::Step;
 
 /// Visual settings shared by every terminal view.
 #[derive(Debug, Clone)]
@@ -118,6 +119,7 @@ pub struct TerminalView<'a, Message> {
     split: bool,
     dim: f32,
     zoomed: bool,
+    wheel_scale: WheelScale,
 }
 
 impl<Message> std::fmt::Debug for TerminalView<'_, Message> {
@@ -147,6 +149,7 @@ impl<'a, Message> TerminalView<'a, Message> {
             split: false,
             dim: 0.0,
             zoomed: false,
+            wheel_scale: WheelScale::default(),
         }
     }
 
@@ -154,6 +157,15 @@ impl<'a, Message> TerminalView<'a, Message> {
     #[must_use]
     pub fn zoomed(self, zoomed: bool) -> Self {
         Self { zoomed, ..self }
+    }
+
+    /// Undoes the display scale in wheel and touchpad movements.
+    #[must_use]
+    pub fn wheel_scale(self, wheel_scale: WheelScale) -> Self {
+        Self {
+            wheel_scale,
+            ..self
+        }
     }
 
     /// Whether the tab has other panes. Without them, the pane shortcuts (moving the focus,
@@ -362,26 +374,26 @@ impl<'a, Message> TerminalView<'a, Message> {
 
     fn wheel(
         &self,
-        state: &PointerState,
+        state: &mut PointerState,
         delta: mouse::ScrollDelta,
         ctx: pointer::PointerContext,
     ) -> Option<Interaction> {
-        #[allow(clippy::cast_possible_truncation)]
-        let lines = match delta {
-            mouse::ScrollDelta::Lines { y, .. } => (y * WHEEL_LINES_PER_NOTCH).round() as i32,
-            mouse::ScrollDelta::Pixels { y, .. } => (y / self.style.cell.height).round() as i32,
-        };
-        if lines == 0 {
+        let reporting = reporting_active(ctx.mode, state.modifiers);
+        let step = if reporting { Step::Notch } else { Step::Line };
+        let steps = state
+            .wheel
+            .advance(step, self.wheel_scale.undo(delta), self.style.cell.height);
+        if steps == 0 {
             return None;
         }
-        if let Some(report) = pointer::wheel_report(state, lines, ctx) {
-            return Some(report);
+        if reporting {
+            return pointer::wheel_report(state, steps, ctx);
         }
         let mode = self.terminal.mode();
         if mode.contains(TermMode::ALT_SCREEN | TermMode::ALTERNATE_SCROLL) {
-            return Some(Interaction::Input(alternate_scroll(lines, mode)));
+            return Some(Interaction::Input(alternate_scroll(steps, mode)));
         }
-        Some(Interaction::Scroll(lines))
+        Some(Interaction::Scroll(steps))
     }
 }
 
@@ -445,7 +457,7 @@ impl<Message> TerminalView<'_, Message> {
             Event::InputMethod(ime_event) => Some(self.input_method_event(state, ime_event)),
             Event::Mouse(mouse::Event::WheelScrolled { delta }) if cursor.is_over(bounds) => {
                 let ctx = self.pointer_context(bounds, cursor);
-                let interaction = self.wheel(&state.pointer, *delta, ctx)?;
+                let interaction = self.wheel(&mut state.pointer, *delta, ctx)?;
                 Some(Action::publish((self.on_interaction)(interaction)).and_capture())
             }
             Event::Mouse(mouse_event) => self.mouse_event(state, mouse_event, bounds, cursor),

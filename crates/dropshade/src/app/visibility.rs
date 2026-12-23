@@ -30,6 +30,11 @@ pub fn window_settings(managed: bool) -> window::Settings {
     }
 }
 
+/// Asks for a window's display scale. A layer surface reports a new one only as a resize.
+fn query_scale(id: window::Id) -> Task<Message> {
+    window::scale_factor(id).map(move |scale| Message::WindowRescaled(id, scale))
+}
+
 impl App {
     pub(super) fn open_window(&mut self) -> Task<Message> {
         self.hotkey.first_show_held = false;
@@ -206,13 +211,26 @@ impl App {
             Task::none()
         };
         // A new window starts with the tab strip unscrolled.
-        Task::batch([placed, drop_target, self.reveal_active_tab()])
+        Task::batch([
+            placed,
+            drop_target,
+            self.reveal_active_tab(),
+            query_scale(id),
+        ])
     }
 
-    pub(super) fn window_resized(&mut self, id: window::Id, size: iced::Size) {
+    pub(super) fn window_resized(&mut self, id: window::Id, size: iced::Size) -> Task<Message> {
         if self.keep_alive != Some(id) {
             self.window_size = size;
         }
+        query_scale(id)
+    }
+
+    pub(super) fn window_rescaled(&mut self, id: window::Id, scale: f32) -> Task<Message> {
+        if self.keep_alive != Some(id) && scale > 0.0 {
+            self.window_scale = scale;
+        }
+        Task::none()
     }
 
     pub(super) fn window_closed(&mut self, id: window::Id) {
