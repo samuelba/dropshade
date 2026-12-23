@@ -379,10 +379,15 @@ impl<'a, Message> TerminalView<'a, Message> {
         ctx: pointer::PointerContext,
     ) -> Option<Interaction> {
         let reporting = reporting_active(ctx.mode, state.modifiers);
-        let step = if reporting { Step::Notch } else { Step::Line };
-        let steps = state
-            .wheel
-            .advance(step, self.wheel_scale.undo(delta), self.style.cell.height);
+        let step = if reporting {
+            Step::Notch
+        } else {
+            Step::Line {
+                per_notch: self.input.wheel_lines.into(),
+                height: self.style.cell.height,
+            }
+        };
+        let steps = state.wheel.advance(step, self.wheel_scale.undo(delta));
         if steps == 0 {
             return None;
         }

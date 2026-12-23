@@ -522,6 +522,11 @@ fn terminal(ctx: Ctx<'_>) -> Element<'static, Message> {
         ),
         scrollback,
         hinted(
+            slider_row(ctx, Slider::WheelLines),
+            "Touchpads follow your fingers, and programs that use the mouse, like vim, decide themselves.",
+            ctx.colors,
+        ),
+        hinted(
             switch(ctx, "Scroll on output", Switch::ScrollOnOutput),
             "While scrolled up, jump back to the newest output when a program prints something.",
             ctx.colors,

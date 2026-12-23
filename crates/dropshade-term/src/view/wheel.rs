@@ -3,7 +3,6 @@
 
 use iced::mouse::ScrollDelta;
 
-const LINES_PER_NOTCH: f32 = 3.0;
 /// What libinput and the compositors count as one wheel notch. On layer-shell surfaces, wheels
 /// that report fractions of a notch arrive only as pixels.
 const PIXELS_PER_NOTCH: f32 = 15.0;
@@ -40,21 +39,21 @@ impl WheelScale {
 }
 
 /// What a step of the wheel is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub(super) enum Step {
     /// A line of text.
-    #[default]
-    Line,
+    Line { per_notch: f32, height: f32 },
     /// A wheel notch, for programs that choose their own lines per notch.
+    #[default]
     Notch,
 }
 
 impl Step {
     /// How many steps a movement is.
-    fn count(self, delta: ScrollDelta, cell_height: f32) -> f32 {
+    fn count(self, delta: ScrollDelta) -> f32 {
         match (self, delta) {
-            (Self::Line, ScrollDelta::Lines { y, .. }) => y * LINES_PER_NOTCH,
-            (Self::Line, ScrollDelta::Pixels { y, .. }) => y / cell_height,
+            (Self::Line { per_notch, .. }, ScrollDelta::Lines { y, .. }) => y * per_notch,
+            (Self::Line { height, .. }, ScrollDelta::Pixels { y, .. }) => y / height,
             (Self::Notch, ScrollDelta::Lines { y, .. }) => y,
             (Self::Notch, ScrollDelta::Pixels { y, .. }) => y / PIXELS_PER_NOTCH,
         }
@@ -74,8 +73,8 @@ pub(super) struct WheelRemainder {
 impl WheelRemainder {
     /// Adds a movement and takes out the whole steps. Turning around, or counting in another
     /// kind of step, starts from zero.
-    pub fn advance(&mut self, step: Step, delta: ScrollDelta, cell_height: f32) -> i32 {
-        let movement = step.count(delta, cell_height);
+    pub fn advance(&mut self, step: Step, delta: ScrollDelta) -> i32 {
+        let movement = step.count(delta);
         if movement == 0.0 {
             return 0;
         }
@@ -102,14 +101,12 @@ impl WheelRemainder {
 mod tests {
     use super::*;
 
-    const CELL_HEIGHT: f32 = 19.0;
-
     /// The whole steps after each of these movements, in pixels.
     fn steps<const N: usize>(movements: [f32; N]) -> [i32; N] {
         let mut remainder = WheelRemainder::default();
         movements.map(|y| {
             let delta = ScrollDelta::Pixels { x: 0.0, y };
-            remainder.advance(Step::Notch, delta, CELL_HEIGHT)
+            remainder.advance(Step::Notch, delta)
         })
     }
 
@@ -133,8 +130,7 @@ mod tests {
         let mut remainder = WheelRemainder::default();
         let notch = ScrollDelta::Lines { x: 0.0, y: 1.0 };
         let pixels = ScrollDelta::Pixels { x: 0.0, y: 15.0 };
-        let steps =
-            [notch, pixels, pixels].map(|delta| remainder.advance(Step::Notch, delta, CELL_HEIGHT));
+        let steps = [notch, pixels, pixels].map(|delta| remainder.advance(Step::Notch, delta));
         assert_eq!(steps, [1, 0, 1]);
     }
 }

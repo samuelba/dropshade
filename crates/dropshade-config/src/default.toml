@@ -60,6 +60,9 @@ scrollback = 10000
 scroll_on_output = false
 # ...or when you type into the terminal (pasting always jumps back).
 scroll_on_keystroke = true
+# Lines scrolled per notch of the mouse wheel, from 1 to 50. Touchpads follow your fingers, and
+# programs that use the mouse (vim, tmux, herdr) decide themselves.
+wheel_lines = 3
 # Directory for the first tab; empty means your home directory.
 working_directory = ""
 # Let bash and zsh report their prompts and commands (OSC 133), for jumping between prompts,

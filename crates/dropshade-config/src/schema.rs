@@ -210,6 +210,8 @@ pub struct Terminal {
     pub scroll_on_output: bool,
     /// Jump back to the live end when a key is typed while scrolled up.
     pub scroll_on_keystroke: bool,
+    /// Lines scrolled per notch of the mouse wheel.
+    pub wheel_lines: u16,
     /// Directory for the first tab; empty means the home directory.
     pub working_directory: String,
     pub env: BTreeMap<String, String>,
@@ -229,6 +231,7 @@ impl Default for Terminal {
             scrollback: Scrollback::Lines(10_000),
             scroll_on_output: false,
             scroll_on_keystroke: true,
+            wheel_lines: 3,
             working_directory: String::new(),
             env: BTreeMap::new(),
             shell_integration: true,

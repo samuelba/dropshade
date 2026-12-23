@@ -67,6 +67,12 @@ fn validate(config: &Config) -> Result<(), String> {
         0.0,
         0.8,
     )?;
+    check_range(
+        "terminal.wheel_lines",
+        config.terminal.wheel_lines.into(),
+        1.0,
+        50.0,
+    )?;
     check_fraction("window.width", config.window.width, 0.2)?;
     check_fraction("window.height", config.window.height, 0.1)?;
     if config.window.animation_duration > 2000 {
@@ -228,6 +234,8 @@ mod tests {
             ),
             ("[appearance]\npadding = -2", "appearance.padding"),
             ("[font]\nfamily = \"\"", "font.family"),
+            ("[terminal]\nwheel_lines = 0", "terminal.wheel_lines"),
+            ("[terminal]\nwheel_lines = 51", "terminal.wheel_lines"),
         ] {
             let error = parse_str(text).expect_err(key);
             assert!(error.to_string().contains(key), "{key}: {error}");

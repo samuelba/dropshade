@@ -259,6 +259,27 @@ fn the_display_scale_does_not_change_how_far_the_wheel_goes() {
 }
 
 #[test]
+fn the_lines_per_wheel_notch_are_configurable() {
+    let terminal = terminal();
+    let style = style();
+    let input = InputConfig {
+        wheel_lines: 6,
+        ..InputConfig::default()
+    };
+    let view = TerminalView::new(&terminal, &style, &input, |interaction| interaction);
+    let inside = mouse::Cursor::Available(Point::new(12.0, 12.0));
+    let mut state = ViewState::default();
+    let mut scroll = |delta| {
+        let event = Event::Mouse(mouse::Event::WheelScrolled { delta });
+        view.update(&mut state, &event, bounds(660.0, 404.0), inside)
+            .and_then(|action| action.into_inner().0)
+    };
+    assert_eq!(scroll(notches(1.0)), Some(Interaction::Scroll(6)));
+    assert_eq!(scroll(pixels(15.0)), None);
+    assert_eq!(scroll(pixels(16.0)), Some(Interaction::Scroll(1)));
+}
+
+#[test]
 fn a_wheel_notch_scrolls_three_lines() {
     let scrolled = wheel(&terminal(), &layer_shell_notch().repeat(2));
     assert_eq!(scrolled, vec![Interaction::Scroll(-3); 2]);
