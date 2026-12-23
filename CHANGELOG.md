@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.17.0](https://github.com/samuelba/dropshade/compare/v0.16.1...v0.17.0) (2026-12-23)
+
+
+### Features
+
+* **release:** sign tarballs with PGP and add a source tarball (@samuelba) ([24af781](https://github.com/samuelba/dropshade/commit/24af781d04e03f77a7ba5dd40109cbea71131046))
+* **settings:** add wheel_lines to set the lines scrolled per wheel notch (@samuelba) ([0df0720](https://github.com/samuelba/dropshade/commit/0df0720e298a5857f770a216b714188940ffc178))
+
+
+### Bug Fixes
+
+* **term:** keep small scroll movements and count each wheel notch once (@samuelba) ([98e76e5](https://github.com/samuelba/dropshade/commit/98e76e5a6b24ae306e7202eecb94451c0166844c))
+* **term:** make touchpad scrolling smooth (@samuelba) ([abf4041](https://github.com/samuelba/dropshade/commit/abf4041ca33bee7e3e60a514d86d4d6937141912))
+
 ## [0.16.1](https://github.com/samuelba/dropshade/compare/v0.16.0...v0.16.1) (2026-12-17)
 
 
