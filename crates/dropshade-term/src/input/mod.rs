@@ -25,6 +25,8 @@ pub struct InputConfig {
     /// Foreground programs whose mouse mode leaves middle-click to the terminal, which then
     /// pastes the primary selection.
     pub middle_click_paste_programs: Vec<String>,
+    /// Lines scrolled per wheel notch, where the program does not get the mouse.
+    pub wheel_lines: u16,
 }
 
 impl Default for InputConfig {
@@ -34,6 +36,7 @@ impl Default for InputConfig {
             ime: true,
             bindings: Vec::new(),
             middle_click_paste_programs: vec!["zellij".into()],
+            wheel_lines: 3,
         }
     }
 }

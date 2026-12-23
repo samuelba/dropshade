@@ -18,6 +18,7 @@ pub enum Slider {
     Height,
     Animation,
     CommandMinDuration,
+    WheelLines,
 }
 
 /// How a slider maps onto its config key.
@@ -79,6 +80,14 @@ impl Slider {
                 600.0,
                 1.0,
             ),
+            Self::WheelLines => (
+                "Lines per wheel notch",
+                "terminal",
+                "wheel_lines",
+                1.0,
+                20.0,
+                1.0,
+            ),
         };
         SliderSpec {
             label,
@@ -103,12 +112,13 @@ impl Slider {
             Self::Height => config.window.height as f32,
             Self::Animation => config.window.animation_duration as f32,
             Self::CommandMinDuration => config.notifications.command_min_duration as f32,
+            Self::WheelLines => config.terminal.wheel_lines.into(),
         }
     }
 
     pub fn shown(self, value: f32) -> String {
         match self {
-            Self::FontSize => format!("{value:.0}"),
+            Self::FontSize | Self::WheelLines => format!("{value:.0}"),
             Self::LineHeight => format!("{value:.2}×"),
             Self::UnfocusedDim if value < 0.005 => "off".into(),
             Self::Opacity | Self::BarOpacity | Self::UnfocusedDim | Self::Width | Self::Height => {
@@ -124,7 +134,7 @@ impl Slider {
     #[allow(clippy::cast_possible_truncation)]
     pub fn value(self, value: f32) -> SettingValue {
         match self {
-            Self::Animation | Self::CommandMinDuration => {
+            Self::Animation | Self::CommandMinDuration | Self::WheelLines => {
                 SettingValue::Integer(value.round() as i64)
             }
             _ => SettingValue::Float(f64::from(value)),
@@ -456,6 +466,8 @@ mod tests {
             Slider::CommandMinDuration.value(29.7),
             SettingValue::Integer(30)
         );
+        assert_eq!(Slider::WheelLines.value(5.8), SettingValue::Integer(6));
+        assert_eq!(Slider::WheelLines.shown(6.0), "6");
         let config = Config::default();
         for slider in [
             Slider::FontSize,
@@ -468,6 +480,7 @@ mod tests {
             Slider::Height,
             Slider::Animation,
             Slider::CommandMinDuration,
+            Slider::WheelLines,
         ] {
             let spec = slider.spec();
             let value = slider.current(&config);

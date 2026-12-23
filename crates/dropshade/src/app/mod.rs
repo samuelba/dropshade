@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use dropshade_config::Config;
-use dropshade_term::{Interaction, TermEvent};
+use dropshade_term::{Interaction, TermEvent, WheelScale};
 use iced::keyboard::{self, key::Named};
 use iced::theme::Mode;
 use iced::{Event, Point, Size, Subscription, Task, event, mouse, system, time, window};
@@ -69,6 +69,17 @@ pub enum Host {
     Window,
 }
 
+impl Host {
+    /// What a display scale of `scale` does to scrolling: winit multiplies pixels by it, and
+    /// `iced_layershell` 0.19 wheel notches too.
+    fn wheel_scale(self, scale: f32) -> WheelScale {
+        WheelScale {
+            notches: if self == Self::Layer { scale } else { 1.0 },
+            pixels: scale,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct App {
     tabs: Tabs<Panes<Session>>,
@@ -101,6 +112,8 @@ pub struct App {
     /// How far the tab strip is scrolled.
     tab_scroll: f32,
     window_size: Size,
+    /// The display scale of the window.
+    window_scale: f32,
     error: Option<String>,
     /// The window, while it is open; without the extension, hiding closes it.
     window: Option<window::Id>,
@@ -194,6 +207,7 @@ pub enum Message {
     About(AboutMessage),
     Release(ReleaseMessage),
     WindowResized(window::Id, Size),
+    WindowRescaled(window::Id, f32),
     Escape,
     Enter,
     MouseReleased,
@@ -268,6 +282,7 @@ impl App {
             bar_pointer: Point::ORIGIN,
             tab_scroll: 0.0,
             window_size: INITIAL_SIZE,
+            window_scale: 1.0,
             error: None,
             window: None,
             dropdown: None,
@@ -411,6 +426,7 @@ impl App {
             window::close_events().map(Message::WindowClosed),
             window::events().filter_map(|(id, event)| match event {
                 window::Event::Opened { size, .. } => Some(Message::WindowOpened(id, size)),
+                window::Event::Rescaled(scale) => Some(Message::WindowRescaled(id, scale)),
                 window::Event::Focused => Some(Message::WindowFocused(true)),
                 window::Event::Unfocused => Some(Message::WindowFocused(false)),
                 window::Event::FileDropped(path) => Some(Message::FilesDropped(vec![path])),
@@ -611,4 +627,20 @@ fn termination_signals() -> impl iced::futures::Stream<Item = Message> {
             }
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_layer_surfaces_have_scaled_wheel_notches() {
+        let scaled = |notches| WheelScale {
+            notches,
+            pixels: 2.0,
+        };
+        assert_eq!(Host::Layer.wheel_scale(2.0), scaled(2.0));
+        assert_eq!(Host::Window.wheel_scale(2.0), scaled(1.0));
+        assert_eq!(Host::Shell.wheel_scale(2.0), scaled(1.0));
+    }
 }

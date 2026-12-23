@@ -7,6 +7,7 @@ use iced::keyboard::Modifiers;
 use iced::{Point, mouse};
 
 use super::Interaction;
+use super::wheel::WheelRemainder;
 use crate::clicks::ClickTracker;
 use crate::mouse::{Button, CellPosition, MouseAction, encode_report, reporting_active};
 use crate::size::{CellSize, GridSize};
@@ -20,6 +21,7 @@ pub struct PointerState {
     selecting: bool,
     clicks: ClickTracker,
     last_cell: Option<CellPosition>,
+    pub(super) wheel: WheelRemainder,
 }
 
 /// What the pointer handler needs to know about the terminal and the pointer.
@@ -65,21 +67,21 @@ pub(super) fn handle(
 /// Reports wheel movement to the application, if it asked for mouse events.
 pub(super) fn wheel_report(
     state: &PointerState,
-    lines: i32,
+    notches: i32,
     ctx: PointerContext,
 ) -> Option<Interaction> {
     if !reporting_active(ctx.mode, state.modifiers) {
         return None;
     }
     let (cell, _) = ctx.cell_at()?;
-    let action = if lines > 0 {
+    let action = if notches > 0 {
         MouseAction::WheelUp
     } else {
         MouseAction::WheelDown
     };
     let report = encode_report(action, cell, state.modifiers, ctx.mode)?;
     Some(Interaction::Input(
-        report.repeat(lines.unsigned_abs() as usize),
+        report.repeat(notches.unsigned_abs() as usize),
     ))
 }
 
@@ -389,7 +391,7 @@ mod tests {
     }
 
     #[test]
-    fn wheel_is_reported_per_line_in_mouse_mode() {
+    fn wheel_is_reported_per_notch_in_mouse_mode() {
         let mode = TermMode::MOUSE_REPORT_CLICK | TermMode::SGR_MOUSE;
         let state = PointerState::default();
         let report = wheel_report(&state, 2, ctx(0.0, 0.0, mode, Instant::now()));

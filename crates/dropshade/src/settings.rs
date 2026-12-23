@@ -75,6 +75,7 @@ pub fn build(config: &Config, prefers_light: bool, themes_dir: Option<&Path>) ->
         ime: config.input.ime,
         bindings: bindings(config, &mut warnings),
         middle_click_paste_programs: config.input.middle_click_paste_programs.clone(),
+        wheel_lines: config.terminal.wheel_lines,
     };
     let terminal = &config.terminal;
     Settings {
@@ -258,6 +259,13 @@ mod tests {
         assert_eq!(settings.scrollback_lines, 10_000);
         assert!(!settings.scroll.on_output);
         assert!(settings.scroll.on_keystroke);
+    }
+
+    #[test]
+    fn the_wheel_scrolls_the_configured_lines() {
+        assert_eq!(settings("").input.wheel_lines, 3);
+        let settings = settings("[terminal]\nwheel_lines = 6\n");
+        assert_eq!(settings.input.wheel_lines, 6);
     }
 
     #[test]
