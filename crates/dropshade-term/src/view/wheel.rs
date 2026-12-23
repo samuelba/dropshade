@@ -3,8 +3,8 @@
 
 use iced::mouse::ScrollDelta;
 
-/// What libinput and the compositors count as one wheel notch. On layer-shell surfaces, wheels
-/// that report fractions of a notch arrive only as pixels.
+/// What libinput and the compositors count as one wheel notch. Touchpads, and on layer-shell
+/// surfaces also wheels that report fractions of a notch, move only in pixels.
 const PIXELS_PER_NOTCH: f32 = 15.0;
 
 /// How much larger than life the windowing layer reports movements, because of the display scale.
@@ -38,32 +38,10 @@ impl WheelScale {
     }
 }
 
-/// What a step of the wheel is.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub(super) enum Step {
-    /// A line of text.
-    Line { per_notch: f32, height: f32 },
-    /// A wheel notch, for programs that choose their own lines per notch.
-    #[default]
-    Notch,
-}
-
-impl Step {
-    /// How many steps a movement is.
-    fn count(self, delta: ScrollDelta) -> f32 {
-        match (self, delta) {
-            (Self::Line { per_notch, .. }, ScrollDelta::Lines { y, .. }) => y * per_notch,
-            (Self::Line { height, .. }, ScrollDelta::Pixels { y, .. }) => y / height,
-            (Self::Notch, ScrollDelta::Lines { y, .. }) => y,
-            (Self::Notch, ScrollDelta::Pixels { y, .. }) => y / PIXELS_PER_NOTCH,
-        }
-    }
-}
-
 /// The part of a step scrolled so far.
 #[derive(Debug, Default)]
 pub(super) struct WheelRemainder {
-    step: Step,
+    per_notch: f32,
     part: f32,
     /// Whether the next movement in pixels repeats the notch before it: layershellev 0.19 passes
     /// on both forms in which Wayland sends a notch, where winit picks one.
@@ -71,23 +49,27 @@ pub(super) struct WheelRemainder {
 }
 
 impl WheelRemainder {
-    /// Adds a movement and takes out the whole steps. Turning around, or counting in another
-    /// kind of step, starts from zero.
-    pub fn advance(&mut self, step: Step, delta: ScrollDelta) -> i32 {
-        let movement = step.count(delta);
+    /// Adds a movement and takes out the whole steps, of which a wheel notch has `per_notch`.
+    /// Another `per_notch` starts from zero; turning around does not, as fingers on a touchpad
+    /// keep slipping back a little.
+    pub fn advance(&mut self, per_notch: f32, delta: ScrollDelta) -> i32 {
+        let (movement, in_pixels) = match delta {
+            ScrollDelta::Lines { y, .. } => (y * per_notch, false),
+            ScrollDelta::Pixels { y, .. } => (y * per_notch / PIXELS_PER_NOTCH, true),
+        };
         if movement == 0.0 {
             return 0;
         }
-        let in_pixels = matches!(delta, ScrollDelta::Pixels { .. });
         if in_pixels && self.repeats {
             self.repeats = false;
             return 0;
         }
-        let continues = step == self.step && self.part * movement >= 0.0;
+        #[allow(clippy::float_cmp)]
+        let continues = per_notch == self.per_notch;
         let total = if continues { self.part } else { 0.0 } + movement;
         let steps = total.trunc();
         *self = Self {
-            step,
+            per_notch,
             part: total - steps,
             repeats: !in_pixels,
         };
@@ -106,7 +88,7 @@ mod tests {
         let mut remainder = WheelRemainder::default();
         movements.map(|y| {
             let delta = ScrollDelta::Pixels { x: 0.0, y };
-            remainder.advance(Step::Notch, delta)
+            remainder.advance(1.0, delta)
         })
     }
 
@@ -116,8 +98,8 @@ mod tests {
     }
 
     #[test]
-    fn turning_around_drops_the_remainder() {
-        assert_eq!(steps([11.25, -7.5, -7.5]), [0, 0, -1]);
+    fn turning_around_keeps_the_remainder() {
+        assert_eq!(steps([11.25, -3.75, 7.5]), [0, 0, 1]);
     }
 
     #[test]
@@ -130,7 +112,7 @@ mod tests {
         let mut remainder = WheelRemainder::default();
         let notch = ScrollDelta::Lines { x: 0.0, y: 1.0 };
         let pixels = ScrollDelta::Pixels { x: 0.0, y: 15.0 };
-        let steps = [notch, pixels, pixels].map(|delta| remainder.advance(Step::Notch, delta));
+        let steps = [notch, pixels, pixels].map(|delta| remainder.advance(1.0, delta));
         assert_eq!(steps, [1, 0, 1]);
     }
 }

@@ -523,7 +523,7 @@ fn terminal(ctx: Ctx<'_>) -> Element<'static, Message> {
         scrollback,
         hinted(
             slider_row(ctx, Slider::WheelLines),
-            "Touchpads follow your fingers, and programs that use the mouse, like vim, decide themselves.",
+            "Also sets how fast touchpads scroll. Programs that use the mouse, like vim, decide themselves.",
             ctx.colors,
         ),
         hinted(

@@ -27,7 +27,6 @@ pub use wheel::WheelScale;
 pub use widget::TerminalWidget;
 
 use scrollbar::{Outcome, ScrollbarState};
-use wheel::Step;
 
 /// Visual settings shared by every terminal view.
 #[derive(Debug, Clone)]
@@ -379,15 +378,12 @@ impl<'a, Message> TerminalView<'a, Message> {
         ctx: pointer::PointerContext,
     ) -> Option<Interaction> {
         let reporting = reporting_active(ctx.mode, state.modifiers);
-        let step = if reporting {
-            Step::Notch
+        let per_notch = if reporting {
+            1.0
         } else {
-            Step::Line {
-                per_notch: self.input.wheel_lines.into(),
-                height: self.style.cell.height,
-            }
+            self.input.wheel_lines.into()
         };
-        let steps = state.wheel.advance(step, self.wheel_scale.undo(delta));
+        let steps = state.wheel.advance(per_notch, self.wheel_scale.undo(delta));
         if steps == 0 {
             return None;
         }

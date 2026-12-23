@@ -121,7 +121,7 @@ fn wheel_scrolls_only_over_the_terminal() {
 #[test]
 fn pixel_scrolling_is_converted_to_lines() {
     let event = Event::Mouse(mouse::Event::WheelScrolled {
-        delta: mouse::ScrollDelta::Pixels { x: 0.0, y: -32.0 },
+        delta: mouse::ScrollDelta::Pixels { x: 0.0, y: -10.0 },
     });
     let inside = mouse::Cursor::Available(Point::new(50.0, 50.0));
     let scrolled = update(&event, bounds(660.0, 404.0), inside);
@@ -189,8 +189,21 @@ fn wheel_down_report() -> Interaction {
 
 #[test]
 fn slow_touchpad_scrolling_adds_up_to_lines() {
-    let scrolled = wheel(&terminal(), &[pixels(-5.0); 7]);
+    let scrolled = wheel(&terminal(), &[pixels(-2.5); 4]);
     assert_eq!(scrolled, vec![Interaction::Scroll(-1); 2]);
+}
+
+#[test]
+fn a_touchpad_scrolls_as_far_as_a_wheel() {
+    let scrolled = wheel(&terminal(), &[pixels(-15.0); 2]);
+    assert_eq!(scrolled, vec![Interaction::Scroll(-3); 2]);
+}
+
+#[test]
+fn an_unsteady_finger_still_scrolls() {
+    let unsteady = [-2.0, -2.0, -2.0, -2.0, 0.3].map(pixels).repeat(25);
+    let reports = wheel(&mouse_terminal(), &unsteady);
+    assert_eq!(reports, vec![wheel_down_report(); 12]);
 }
 
 #[test]
@@ -276,7 +289,7 @@ fn the_lines_per_wheel_notch_are_configurable() {
     };
     assert_eq!(scroll(notches(1.0)), Some(Interaction::Scroll(6)));
     assert_eq!(scroll(pixels(15.0)), None);
-    assert_eq!(scroll(pixels(16.0)), Some(Interaction::Scroll(1)));
+    assert_eq!(scroll(pixels(5.0)), Some(Interaction::Scroll(2)));
 }
 
 #[test]
@@ -293,7 +306,7 @@ fn shift_scrolls_locally_and_starts_a_new_step() {
     let scrolled = wheel_with(
         &terminal,
         &mut state,
-        &[notches(-1.0), pixels(-15.0), pixels(-12.0)],
+        &[notches(-1.0), pixels(-15.0), pixels(-4.0)],
     );
     assert_eq!(scrolled, vec![Interaction::Scroll(-3)]);
 
@@ -308,7 +321,7 @@ fn shift_scrolls_locally_and_starts_a_new_step() {
 #[test]
 fn slow_scrolling_sends_arrows_on_the_alternate_screen() {
     let terminal = terminal_in_mode("\\033[?1049h", TermMode::ALT_SCREEN);
-    let arrows = wheel(&terminal, &[pixels(-5.0); 7]);
+    let arrows = wheel(&terminal, &[pixels(-2.5); 4]);
     assert_eq!(arrows, vec![Interaction::Input(b"\x1b[B".to_vec()); 2]);
 }
 
