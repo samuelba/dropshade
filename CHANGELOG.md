@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.1](https://github.com/samuelba/dropshade/compare/v0.17.0...v0.17.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **packaging:** add a .DirIcon to the AppImage ([d4cc477](https://github.com/samuelba/dropshade/commit/d4cc477a17e4891a3856add02e04eb5d64d06ff7))
+* **packaging:** add a .DirIcon to the AppImage ([ef68f37](https://github.com/samuelba/dropshade/commit/ef68f37996b16768d1ae437f4169feddcc16fdf7))
+
 ## [0.17.0](https://github.com/samuelba/dropshade/compare/v0.16.1...v0.17.0) (2026-12-23)
 
 
