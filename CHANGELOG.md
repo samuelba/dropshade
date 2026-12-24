@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.3](https://github.com/samuelba/dropshade/compare/v0.17.2...v0.17.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* use OpenGL on X11 when Vulkan only has a software driver ([d28ad22](https://github.com/samuelba/dropshade/commit/d28ad220519e17a380dbc043b84bd8084cb2816e))
+* use OpenGL on X11 when Vulkan only has a software driver ([4a28e07](https://github.com/samuelba/dropshade/commit/4a28e07f8914243d4e91f2740ddfd71e82287abf))
+
 ## [0.17.2](https://github.com/samuelba/dropshade/compare/v0.17.1...v0.17.2) (2026-12-24)
 
 
