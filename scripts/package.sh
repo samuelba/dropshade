@@ -51,6 +51,8 @@ install -Dm644 "packaging/icons/hicolor/scalable/apps/$app_id-tray.svg" \
     "$appdir/usr/share/icons/hicolor/scalable/apps/$app_id-tray.svg"
 install -Dm644 "packaging/icons/hicolor/symbolic/apps/$app_id-symbolic.svg" \
     "$appdir/usr/share/icons/hicolor/symbolic/apps/$app_id-symbolic.svg"
+# File managers and the AppImage catalog need a PNG .DirIcon, which appimagetool cannot make from an SVG.
+install -Dm644 "packaging/icons/hicolor/256x256/apps/$app_id.png" "$appdir/.DirIcon"
 install -Dm644 "packaging/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.appdata.xml"
 # winit loads the Wayland libraries with dlopen, so linuxdeploy cannot find them on its own.
 libraries=()
