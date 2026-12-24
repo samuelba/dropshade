@@ -199,6 +199,7 @@ fn run(
 ) -> ExitCode {
     dropshade_term::setup_env();
     gpu::select(config_path.as_deref());
+    gpu::avoid_software_vulkan();
     tracing::debug!(?host, ?clipboard, "showing and hiding");
     // A layer surface lives on a connection made here, shared with the drop target; winit's
     // window shares its own once it opens.
