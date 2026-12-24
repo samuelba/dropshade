@@ -54,11 +54,16 @@ install -Dm644 "packaging/icons/hicolor/symbolic/apps/$app_id-symbolic.svg" \
 # File managers and the AppImage catalog need a PNG .DirIcon, which appimagetool cannot make from an SVG.
 install -Dm644 "packaging/icons/hicolor/256x256/apps/$app_id.png" "$appdir/.DirIcon"
 install -Dm644 "packaging/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.appdata.xml"
-# winit loads the Wayland libraries with dlopen, so linuxdeploy cannot find them on its own.
+# winit loads these with dlopen, so linuxdeploy cannot find them on its own.
 libraries=()
-for library in libxkbcommon.so.0 libwayland-client.so.0 libwayland-cursor.so.0; do
-    path="$(ldconfig -p | awk -v lib="$library" '$1 == lib { print $NF; exit }')"
-    [[ -n "$path" ]] && libraries+=(--library "$path")
+for library in libxkbcommon.so.0 libwayland-client.so.0 libwayland-cursor.so.0 \
+    libxkbcommon-x11.so.0 libXcursor.so.1 libXi.so.6; do
+    path="$(ldconfig -p | awk -v lib="$library" '$1 == lib && !path { path = $NF } END { print path }')"
+    if [[ -z "$path" ]]; then
+        echo "error: $library is not installed, and the AppImage needs it" >&2
+        exit 1
+    fi
+    libraries+=(--library "$path")
 done
 (
     cd "$stage"
