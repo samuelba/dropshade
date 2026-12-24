@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.2](https://github.com/samuelba/dropshade/compare/v0.17.1...v0.17.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **packaging:** bundle the X11 libraries in the AppImage (@samuelba) ([d86296c](https://github.com/samuelba/dropshade/commit/d86296ce72b9e2c58bf683c20f82b9b3802048cb))
+
 ## [0.17.1](https://github.com/samuelba/dropshade/compare/v0.17.0...v0.17.1) (2026-12-24)
 
 
