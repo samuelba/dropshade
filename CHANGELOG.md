@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.17.4](https://github.com/samuelba/dropshade/compare/v0.17.3...v0.17.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* find the latest release with wget2 when installing ([5fa8cce](https://github.com/samuelba/dropshade/commit/5fa8ccead6adeec5413fabf421bd34119713164e))
+* find the latest release with wget2 when installing ([6b39178](https://github.com/samuelba/dropshade/commit/6b391785e8b3e3462317ff9f4f4f0ff2f4620898))
+* **packaging:** add update information to the AppImage ([3a358bb](https://github.com/samuelba/dropshade/commit/3a358bb3673cb1f861bda5dfaf4e1d334f36d228))
+* **packaging:** add update information to the AppImage ([c17ae5e](https://github.com/samuelba/dropshade/commit/c17ae5eec95f596eb09da81b2711fdd703f57bc2))
+
 ## [0.17.3](https://github.com/samuelba/dropshade/compare/v0.17.2...v0.17.3) (2026-12-24)
 
 
