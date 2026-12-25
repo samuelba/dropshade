@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the release artifacts for this machine's architecture into dist/: a binary tarball,
-# .deb, .rpm, AppImage, the GNOME Shell extension zip and SHA256SUMS. CI runs the same script.
+# .deb, .rpm, AppImage with its .zsync, the GNOME Shell extension zip and SHA256SUMS. CI runs the
+# same script.
 # Needs cargo-deb, cargo-generate-rpm, zip and linuxdeploy (or $LINUXDEPLOY) on the PATH;
 # SKIP_APPIMAGE=1 leaves out the AppImage.
 set -euo pipefail
@@ -65,15 +66,19 @@ for library in libxkbcommon.so.0 libwayland-client.so.0 libwayland-cursor.so.0 \
     fi
     libraries+=(--library "$path")
 done
+appimage="Dropshade-$version-$arch.AppImage"
 (
     cd "$stage"
+    # The .zsync records the AppImage's name, so neither file can be renamed afterwards.
     APPIMAGE_EXTRACT_AND_RUN=1 ARCH="$arch" LINUXDEPLOY_OUTPUT_VERSION="$version" \
+        LDAI_OUTPUT="$appimage" \
+        LDAI_UPDATE_INFORMATION="gh-releases-zsync|samuelba|dropshade|latest|Dropshade-*-$arch.AppImage.zsync" \
         "${LINUXDEPLOY:-linuxdeploy}" --appdir "$appdir" \
         --desktop-file "$root/packaging/$app_id.desktop" \
         --icon-file "$root/packaging/icons/hicolor/scalable/apps/$app_id.svg" \
         "${libraries[@]}" --output appimage
 )
-mv "$stage"/Dropshade-*.AppImage "$dist/Dropshade-$version-$arch.AppImage"
+mv "$stage/$appimage" "$stage/$appimage.zsync" "$dist/"
 
 (cd "$dist" && sha256sum -- * > "SHA256SUMS-$arch")
 ls -l "$dist"

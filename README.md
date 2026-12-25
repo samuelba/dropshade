@@ -95,7 +95,8 @@ Each [release](https://github.com/samuelba/dropshade/releases) also has an AppIm
 `.tar.gz` with the binary, for x86_64 and aarch64. Neither installs the GNOME extension: run
 `Dropshade-*.AppImage gnome-extension install` or `dropshade gnome-extension install` once, then
 log out and back in. On other desktops, set them up as above, starting the binary instead of the
-launcher entry.
+launcher entry. [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) can update the
+AppImage, downloading only what changed.
 
 On start, Dropshade asks GitHub for the latest release. When a newer one is out, it shows a
 notification once per version and a download link in About Dropshade. Turn this off with
