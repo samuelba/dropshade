@@ -56,8 +56,9 @@ install -Dm644 "packaging/icons/hicolor/symbolic/apps/$app_id-symbolic.svg" \
 install -Dm644 "packaging/icons/hicolor/256x256/apps/$app_id.png" "$appdir/.DirIcon"
 install -Dm644 "packaging/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.appdata.xml"
 # winit loads these with dlopen, so linuxdeploy cannot find them on its own.
+# libwayland-client must come from the system: Mesa's drivers fail to load with an older one.
 libraries=()
-for library in libxkbcommon.so.0 libwayland-client.so.0 libwayland-cursor.so.0 \
+for library in libxkbcommon.so.0 libwayland-cursor.so.0 \
     libxkbcommon-x11.so.0 libXcursor.so.1 libXi.so.6; do
     path="$(ldconfig -p | awk -v lib="$library" '$1 == lib && !path { path = $NF } END { print path }')"
     if [[ -z "$path" ]]; then
