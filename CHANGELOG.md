@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.17.4](https://github.com/samuelba/dropshade/compare/v0.17.3...v0.17.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* find the latest release with wget2 when installing (@samuelba) ([6b39178](https://github.com/samuelba/dropshade/commit/6b391785e8b3e3462317ff9f4f4f0ff2f4620898))
+* **packaging:** add update information to the AppImage (@samuelba) ([c17ae5e](https://github.com/samuelba/dropshade/commit/c17ae5eec95f596eb09da81b2711fdd703f57bc2))
+* **packaging:** use the system's libwayland-client in the AppImage (@dominikee) ([7d1539f](https://github.com/samuelba/dropshade/commit/7d1539fbf87f50bcc5094266fc3497349540e78f))
+
 ## [0.17.3](https://github.com/samuelba/dropshade/compare/v0.17.2...v0.17.3) (2026-12-24)
 
 
