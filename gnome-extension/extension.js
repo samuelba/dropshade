@@ -49,6 +49,7 @@ export default class DropshadeExtension extends Extension {
             show: () => this._show(),
             hide: () => this._dropdown.hide(),
             toggleMaximize: () => this._dropdown.toggleMaximize(),
+            launchHidden: () => this._launchHidden(),
             isManaged: () => this._dropdown.attached,
             startHidden: {
                 get: () => this._settings.get_boolean(START_HIDDEN_KEY),

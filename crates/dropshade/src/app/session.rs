@@ -19,7 +19,7 @@ pub struct Session {
     pub terminal: Terminal,
     pub cursor_on: bool,
     pub bell: bool,
-    /// A layout's startup command, typed once the shell has drawn its first output (its prompt),
+    /// The command to run on startup, typed once the shell has drawn its first output (its prompt),
     /// so it is not echoed a second time as type-ahead.
     pub pending_command: Option<String>,
     /// Output before this does not mark the tab as active.

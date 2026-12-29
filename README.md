@@ -417,10 +417,26 @@ Bind `dropshade toggle` to a key to use it as a drop-down.
 | `dropshade --hidden` | Start in the background without showing it (does nothing if it runs) |
 | `dropshade toggle` / `hide` | Show or hide it |
 | `dropshade new-tab [--cwd DIR]` | Open a tab (in DIR or the current tab's directory) |
+| `dropshade new-tab [--cwd DIR] [--hold] [--show] -- COMMAND` | Run COMMAND in a new tab, which closes when it ends (`--hold` keeps it open) |
 | `dropshade gnome-extension install` | Install or update the GNOME Shell extension |
 | `dropshade config print-default \| path \| check` | Inspect the configuration |
 
 There is only ever one instance: running `dropshade` again hands the request to the running one.
+
+A command can come from a script, a launcher or a key binding:
+
+```sh
+dropshade new-tab -- flatpak update -y                    # the tab closes when it is done
+dropshade new-tab --show --hold -- sudo pacman -Syu       # shows Dropshade, the tab stays open
+dropshade new-tab --hold -- sh -c 'make && ./run-tests'   # shell syntax needs a shell
+```
+
+It is typed into the tab's shell, so your `PATH` applies. Without `--hold` it replaces the shell
+(`exec`), so it has to be a program, not an alias or a shell function, and the tab closes whether
+or not it succeeded.
+
+A hidden Dropshade stays hidden, and one that is not running starts in the background. Pass
+`--show` for commands that ask something, such as a password, or they wait unseen.
 
 ## Sessions and layouts
 

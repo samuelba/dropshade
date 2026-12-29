@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use iced::futures::channel::mpsc::UnboundedSender;
 use zbus::{Connection, connection, fdo, interface};
 
-use super::{BUS_NAME, Command, OBJECT_PATH, WindowSettings};
+use super::{BUS_NAME, Command, NewTab, OBJECT_PATH, WindowSettings};
 
 #[derive(Debug)]
 pub struct Service {
@@ -38,8 +38,21 @@ impl Service {
 
     /// Opens a tab in `cwd`, or in the active tab's directory when `cwd` is empty.
     fn new_tab(&self, cwd: &str) -> fdo::Result<()> {
-        let cwd = (!cwd.is_empty()).then(|| PathBuf::from(cwd));
-        self.send(Command::NewTab(cwd))
+        self.send(Command::NewTab(NewTab {
+            cwd: directory(cwd),
+            command: None,
+            show: true,
+        }))
+    }
+
+    /// Opens a tab like `new_tab` and types the line `command` into its shell. A hidden window
+    /// stays hidden unless `show` is set.
+    fn new_tab_with_command(&self, cwd: &str, command: &str, show: bool) -> fdo::Result<()> {
+        self.send(Command::NewTab(NewTab {
+            cwd: directory(cwd),
+            command: Some(command.to_owned()),
+            show,
+        }))
     }
 
     /// Saves the open tabs as `~/.config/dropshade/layouts/<name>.toml`.
@@ -108,6 +121,10 @@ impl Service {
     }
 }
 
+fn directory(cwd: &str) -> Option<PathBuf> {
+    (!cwd.is_empty()).then(|| PathBuf::from(cwd))
+}
+
 /// Connects to the session bus, exports the service and claims the well-known name.
 pub async fn start(
     window: WindowSettings,
@@ -164,6 +181,32 @@ mod tests {
     use iced::futures::channel::mpsc;
 
     use super::*;
+
+    #[test]
+    fn new_tabs_carry_their_directory_and_command() {
+        let (commands, mut received) = mpsc::unbounded();
+        let window = WindowSettings::new(&dropshade_config::Window::default(), None);
+        let service = Service { commands, window };
+        service.new_tab("").expect("send");
+        assert_eq!(
+            received.try_recv().expect("queued"),
+            Command::NewTab(NewTab {
+                show: true,
+                ..NewTab::default()
+            })
+        );
+        service
+            .new_tab_with_command("/tmp", "htop", false)
+            .expect("send");
+        assert_eq!(
+            received.try_recv().expect("queued"),
+            Command::NewTab(NewTab {
+                cwd: Some(PathBuf::from("/tmp")),
+                command: Some("htop".into()),
+                show: false,
+            })
+        );
+    }
 
     #[test]
     fn open_settings_is_forwarded_to_the_app() {

@@ -11,13 +11,24 @@ pub const BUS_NAME: &str = "dev.samuelba.Dropshade";
 pub const OBJECT_PATH: &str = "/dev/samuelba/Dropshade";
 pub const SHELL_BUS_NAME: &str = "dev.samuelba.Dropshade.Shell";
 
+/// A tab another process asks for.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct NewTab {
+    /// Where the tab opens, or the active tab's directory.
+    pub cwd: Option<PathBuf>,
+    /// The line to type into the tab's shell.
+    pub command: Option<String>,
+    /// Whether to show the window if it is hidden.
+    pub show: bool,
+}
+
 /// What other processes (the CLI, a second instance) can ask the running app to do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Toggle,
     Show,
     Hide,
-    NewTab(Option<PathBuf>),
+    NewTab(NewTab),
     SaveLayout(String),
     LoadLayout(String),
     OpenSettings,

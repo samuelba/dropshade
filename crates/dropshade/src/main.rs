@@ -2,6 +2,7 @@
 
 mod app;
 mod autostart;
+mod background;
 mod cli;
 mod clipboard;
 mod dnd;
@@ -29,6 +30,7 @@ use tracing_subscriber::EnvFilter;
 use app::{APP_ID, App, Host, LAYER_NAMESPACE, Startup};
 use cli::{Outcome, Request};
 use clipboard::Clipboard;
+use ipc::NewTab;
 use ipc::client::Visibility;
 
 const SHELL_LAUNCHED_ENV: &str = "DROPSHADE_SHELL_LAUNCHED";
@@ -54,10 +56,20 @@ enum Command {
     Show,
     /// Hide the terminal.
     Hide,
-    /// Open a new tab, in DIR or the current tab's directory.
+    /// Open a new tab, in DIR or the current tab's directory. With COMMAND, run it and close the
+    /// tab when it ends, without showing a hidden terminal.
     NewTab {
         #[arg(long, value_name = "DIR")]
         cwd: Option<PathBuf>,
+        /// Keep the tab open at a shell prompt when COMMAND ends.
+        #[arg(long, requires = "command")]
+        hold: bool,
+        /// Show the terminal if it is hidden (always the case without COMMAND).
+        #[arg(long, requires = "command")]
+        show: bool,
+        /// The program to run and its arguments, after `--`.
+        #[arg(last = true, value_name = "COMMAND")]
+        command: Vec<String>,
     },
     /// Save or open sets of tabs.
     #[command(subcommand)]
@@ -127,15 +139,36 @@ fn main() -> ExitCode {
         None if cli.hidden => Request::Background,
         Some(Command::Show) | None => Request::Visibility(Visibility::Show),
         Some(Command::Hide) => Request::Visibility(Visibility::Hide),
-        Some(Command::NewTab { cwd }) => match cwd.map(std::path::absolute).transpose() {
-            Ok(cwd) => Request::NewTab(cwd),
+        Some(Command::NewTab {
+            cwd,
+            hold,
+            show,
+            command,
+        }) => match new_tab(cwd, hold, show, &command) {
+            Ok(tab) => Request::NewTab(tab),
             Err(error) => {
-                eprintln!("dropshade: invalid --cwd: {error}");
+                eprintln!("dropshade: {error}");
                 return ExitCode::FAILURE;
             }
         },
     };
     launch(&request, config_path, managed)
+}
+
+fn new_tab(
+    cwd: Option<PathBuf>,
+    hold: bool,
+    show: bool,
+    command: &[String],
+) -> Result<NewTab, String> {
+    Ok(NewTab {
+        cwd: cwd
+            .map(std::path::absolute)
+            .transpose()
+            .map_err(|error| format!("invalid --cwd: {error}"))?,
+        command: cli::command_line(command, hold)?,
+        show: show || command.is_empty(),
+    })
 }
 
 /// Whether the GNOME Shell extension started this process. The marker leaves the environment so
@@ -155,7 +188,7 @@ fn launch(request: &Request, config_path: Option<PathBuf>, managed: bool) -> Exi
     if managed && release::replaced_an_older_instance() && release::claim_hand_over() {
         return hand_over_to_shell();
     }
-    match cli::hand_off(request, managed) {
+    match cli::hand_off(request, config_path.as_deref(), managed) {
         Ok(Outcome::Handled) => ExitCode::SUCCESS,
         Ok(Outcome::RunHere { startup, show }) => {
             let (host, clipboard) = platform(managed);
@@ -404,7 +437,7 @@ mod tests {
         let cli = Cli::try_parse_from(["dropshade", "new-tab", "--cwd", "/tmp"]).expect("valid");
         assert!(matches!(
             cli.command,
-            Some(Command::NewTab { cwd: Some(_) })
+            Some(Command::NewTab { cwd: Some(_), .. })
         ));
         assert!(matches!(
             Cli::try_parse_from(["dropshade", "toggle"])
@@ -429,6 +462,28 @@ mod tests {
             install.command,
             Some(Command::GnomeExtension(ExtensionCommand::Install))
         ));
+    }
+
+    #[test]
+    fn cli_parses_a_command_for_a_new_tab() {
+        let args = ["dropshade", "new-tab", "--hold", "--", "ls", "--hold"];
+        let cli = Cli::try_parse_from(args).expect("valid");
+        let Some(Command::NewTab { hold, command, .. }) = cli.command else {
+            panic!("not a new tab");
+        };
+        assert!(hold);
+        assert_eq!(command, ["ls", "--hold"]);
+        assert!(Cli::try_parse_from(["dropshade", "new-tab", "--hold"]).is_err());
+        assert!(Cli::try_parse_from(["dropshade", "new-tab", "--show"]).is_err());
+        assert!(Cli::try_parse_from(["dropshade", "new-tab", "ls"]).is_err());
+    }
+
+    #[test]
+    fn only_a_new_tab_without_a_command_always_shows_the_window() {
+        let shows = |show, command: &[String]| new_tab(None, false, show, command).map(|t| t.show);
+        assert_eq!(shows(false, &[]), Ok(true));
+        assert_eq!(shows(false, &["ls".into()]), Ok(false));
+        assert_eq!(shows(true, &["ls".into()]), Ok(true));
     }
 
     #[test]
