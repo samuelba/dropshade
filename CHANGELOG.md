@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.2](https://github.com/samuelba/dropshade/compare/v0.18.1...v0.18.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* scroll menus and dialogs that do not fit the window ([30dfed9](https://github.com/samuelba/dropshade/commit/30dfed99f69177b0132b25e9a7d3bba34158ac51))
+* scroll menus and dialogs that do not fit the window ([2e23c2d](https://github.com/samuelba/dropshade/commit/2e23c2d662231b5e588113e4f5639e68ad56ad06)), closes [#131](https://github.com/samuelba/dropshade/issues/131)
+
 ## [0.18.1](https://github.com/samuelba/dropshade/compare/v0.18.0...v0.18.1) (2026-12-29)
 
 
