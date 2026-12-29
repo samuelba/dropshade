@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/samuelba/dropshade/compare/v0.17.4...v0.18.0) (2026-12-29)
+
+
+### Features
+
+* run a command in a new tab (@samuelba) ([ac0ef9e](https://github.com/samuelba/dropshade/commit/ac0ef9e966f290b22b3ad85a471608cb932839c6)), closes [#126](https://github.com/samuelba/dropshade/issues/126)
+
+
+### Bug Fixes
+
+* **deps:** update zbus to 6.9.0 (@samuelba) ([b70db49](https://github.com/samuelba/dropshade/commit/b70db49ae2f9a974c7696d71a7739b8d059a3f77))
+
 ## [0.17.4](https://github.com/samuelba/dropshade/compare/v0.17.3...v0.17.4) (2026-12-27)
 
 
