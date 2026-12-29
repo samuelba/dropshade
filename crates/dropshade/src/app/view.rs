@@ -4,6 +4,7 @@ use dropshade_term::colors::to_iced;
 use dropshade_term::{TerminalView, TerminalWidget};
 use iced::widget::canvas::{self, Canvas};
 use iced::widget::pane_grid::{self, PaneGrid};
+use iced::widget::scrollable::{Direction, Scrollbar};
 use iced::widget::{Space, button, column, container, mouse_area, opaque, pin, row, stack, text};
 use iced::{Background, Border, Color, Element, Fill, Font, Point, Size, font, mouse};
 
@@ -21,6 +22,7 @@ const TEXT_SIZE: f32 = 13.0;
 /// How far beside a divider it can still be grabbed.
 const DIVIDER_LEEWAY: f32 = 4.0;
 const DIVIDER_WIDTH: f32 = 2.0;
+const SCROLLBAR_WIDTH: f32 = 5.0;
 
 impl App {
     /// Shows `content` over the terminal, keeping the pointer and clicks from reaching it.
@@ -334,6 +336,17 @@ fn divider_style(colors: UiColors) -> pane_grid::Style {
         picked_split: line,
         hovered_split: line,
     }
+}
+
+/// Scrolls vertically with a scrollbar slim enough for the padding of a menu or dialog, `margin`
+/// away from its edge.
+pub(super) fn slim_scrollbar(margin: f32) -> Direction {
+    Direction::Vertical(
+        Scrollbar::new()
+            .width(SCROLLBAR_WIDTH)
+            .scroller_width(SCROLLBAR_WIDTH)
+            .margin(margin),
+    )
 }
 
 /// The plain pointer over a modal. `iced_layershell` 0.19 shows `Idle` as the busy cursor, and the

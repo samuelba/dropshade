@@ -1,12 +1,16 @@
 //! The terminal's right-click menu, with submenus for the panes and for zoom.
 
-use iced::widget::{Button, Space, button, column, container, mouse_area, pin, row, stack, text};
-use iced::{Element, Fill, Point, Size, Task};
+use iced::widget::scrollable::Scrollable;
+use iced::widget::{
+    Button, Column, Space, button, container, mouse_area, pin, row, scrollable, stack, text,
+};
+use iced::{Element, Fill, Padding, Point, Size, Task};
 
 use dropshade_term::Shortcut;
 use dropshade_term::input::shortcut_label;
 use dropshade_term::mouse::CellPosition;
 
+use super::view::slim_scrollbar;
 use super::zoom::Zoom;
 use super::{App, Message};
 use crate::theme::UiColors;
@@ -16,9 +20,9 @@ const SUBMENU_WIDTH: f32 = 210.0;
 const MENU_ITEM_HEIGHT: f32 = 30.0;
 const SEPARATOR_HEIGHT: f32 = 9.0;
 const CARD_PADDING: f32 = 4.0;
+/// What the menus keep free between themselves and the window's edges.
+const EDGE_GAP: f32 = 6.0;
 const TEXT_SIZE: f32 = 13.0;
-const ITEMS: f32 = 13.0;
-const SEPARATORS: f32 = 5.0;
 
 #[derive(Debug, Clone, Copy)]
 pub enum MenuAction {
@@ -30,6 +34,8 @@ pub enum MenuAction {
     Find,
     ShowSubmenu(Submenu),
     HideSubmenu,
+    /// The menu is scrolled down this far.
+    Scrolled(f32),
     SplitRight,
     SplitDown,
     TogglePaneZoom,
@@ -53,14 +59,6 @@ pub enum Submenu {
 }
 
 impl Submenu {
-    /// The entries above the one that opens it, the separators among them, and its own entries.
-    const fn placement(self) -> (f32, f32, f32) {
-        match self {
-            Self::Panes => (6.0, 1.0, 4.0),
-            Self::Zoom => (7.0, 2.0, 3.0),
-        }
-    }
-
     const fn label(self) -> &'static str {
         match self {
             Self::Panes => "Panes",
@@ -70,12 +68,13 @@ impl Submenu {
 }
 
 /// The open context menu: where it is, the cell it was opened on (none when opened from the tab
-/// bar), and which submenu is showing.
+/// bar), which submenu is showing, and how far it is scrolled down.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct TerminalMenu {
     pub position: Point,
     pub cell: Option<CellPosition>,
     pub submenu: Option<Submenu>,
+    pub scroll: f32,
 }
 
 impl TerminalMenu {
@@ -84,20 +83,29 @@ impl TerminalMenu {
             position,
             cell,
             submenu: None,
+            scroll: 0.0,
         }
     }
 }
 
 impl App {
     pub(super) fn menu_action(&mut self, action: MenuAction) -> Task<Message> {
-        if let MenuAction::ShowSubmenu(_) | MenuAction::HideSubmenu = action {
-            if let Some(menu) = self.terminal_menu.as_mut() {
-                menu.submenu = match action {
-                    MenuAction::ShowSubmenu(submenu) => Some(submenu),
-                    _ => None,
-                };
+        if let Some(menu) = self.terminal_menu.as_mut() {
+            match action {
+                MenuAction::ShowSubmenu(submenu) => {
+                    menu.submenu = Some(submenu);
+                    return Task::none();
+                }
+                MenuAction::HideSubmenu => {
+                    menu.submenu = None;
+                    return Task::none();
+                }
+                MenuAction::Scrolled(offset) => {
+                    menu.scroll = offset;
+                    return Task::none();
+                }
+                _ => {}
             }
-            return Task::none();
         }
         let menu = self.terminal_menu.take();
         let shortcut = match action {
@@ -121,9 +129,10 @@ impl App {
             MenuAction::ResetAndClear => return self.reset_terminal(true),
             MenuAction::Settings => return self.open_settings(),
             MenuAction::About => return self.open_about(),
-            MenuAction::ShowSubmenu(_) | MenuAction::HideSubmenu | MenuAction::Dismiss => {
-                return Task::none();
-            }
+            MenuAction::ShowSubmenu(_)
+            | MenuAction::HideSubmenu
+            | MenuAction::Scrolled(_)
+            | MenuAction::Dismiss => return Task::none(),
         };
         self.shortcut(shortcut)
     }
@@ -153,8 +162,8 @@ impl App {
         let has_selection = terminal.is_some_and(|terminal| terminal.selection_text().is_some());
         let has_output = terminal.is_some_and(|terminal| terminal.has_command_output(menu.cell));
         let bindings = &self.settings.input.bindings;
-        let item = |label: &'static str, action: Option<MenuAction>| {
-            mouse_area(item_button(colors, label, action, None))
+        let item = |label: &'static str, action: MenuAction| {
+            mouse_area(item_button(colors, label, Some(action), None))
                 .on_enter(Message::Menu(MenuAction::HideSubmenu))
         };
         let shortcut_item = |label: &'static str, action: MenuAction, shortcut: Shortcut| {
@@ -167,64 +176,83 @@ impl App {
             mouse_area(item_button(colors, label, enabled.then_some(action), hint))
                 .on_enter(Message::Menu(MenuAction::HideSubmenu))
         };
-        let items = column![
-            shortcut_item("Copy", MenuAction::Copy, Shortcut::Copy),
-            shortcut_item("Paste", MenuAction::Paste, Shortcut::Paste),
-            shortcut_item(
+        let mut entries = Entries::new(menu.submenu)
+            .item(shortcut_item("Copy", MenuAction::Copy, Shortcut::Copy))
+            .item(shortcut_item("Paste", MenuAction::Paste, Shortcut::Paste))
+            .item(shortcut_item(
                 "Select Command Output",
                 MenuAction::SelectCommandOutput,
                 Shortcut::SelectCommandOutput,
-            ),
-            shortcut_item(
+            ))
+            .item(shortcut_item(
                 "Select with Keyboard",
                 MenuAction::SelectWithKeyboard,
                 Shortcut::ToggleViMode,
-            ),
-            separator(colors),
-            shortcut_item("New Tab", MenuAction::NewTab, Shortcut::NewTab),
-            shortcut_item("Find…", MenuAction::Find, Shortcut::Search),
-            submenu_item(colors, Submenu::Panes, menu.submenu),
-            separator(colors),
-            submenu_item(colors, Submenu::Zoom, menu.submenu),
-            separator(colors),
-            shortcut_item(
+            ))
+            .separator(colors)
+            .item(shortcut_item(
+                "New Tab",
+                MenuAction::NewTab,
+                Shortcut::NewTab,
+            ))
+            .item(shortcut_item("Find…", MenuAction::Find, Shortcut::Search))
+            .submenu(colors, Submenu::Panes)
+            .separator(colors)
+            .submenu(colors, Submenu::Zoom)
+            .separator(colors)
+            .item(shortcut_item(
                 "Toggle Maximize",
                 MenuAction::ToggleMaximize,
                 Shortcut::ToggleMaximize,
-            ),
-            separator(colors),
-            item("Reset", Some(MenuAction::Reset)),
-            item("Reset and Clean", Some(MenuAction::ResetAndClear)),
-            separator(colors),
-            shortcut_item("Settings…", MenuAction::Settings, Shortcut::OpenSettings),
-            item("About Dropshade", Some(MenuAction::About)),
-        ];
-        let items = if self.release.is_some() {
-            items.push(item("Update Available…", Some(MenuAction::About)))
-        } else {
-            items
-        };
-        let anchor = menu_position(menu.position, self.window_size);
-        let card = container(items)
-            .padding(CARD_PADDING)
-            .width(MENU_WIDTH)
-            .style(move |_| colors.surface_style());
+            ))
+            .separator(colors)
+            .item(item("Reset", MenuAction::Reset))
+            .item(item("Reset and Clean", MenuAction::ResetAndClear))
+            .separator(colors)
+            .item(shortcut_item(
+                "Settings…",
+                MenuAction::Settings,
+                Shortcut::OpenSettings,
+            ))
+            .item(item("About Dropshade", MenuAction::About));
+        if self.release.is_some() {
+            entries = entries.item(item("Update Available…", MenuAction::About));
+        }
+        let Entries { height, open, .. } = entries;
+        let anchor = menu_position(menu.position, self.window_size, height);
+        let items = entries.scroll_area().on_scroll(|viewport| {
+            Message::Menu(MenuAction::Scrolled(viewport.absolute_offset().y))
+        });
+        let card = self.menu_card(items, MENU_WIDTH);
         let dismiss = mouse_area(Space::new().width(Fill).height(Fill))
             .on_press(Message::Menu(MenuAction::Dismiss))
             .on_right_press(Message::Menu(MenuAction::Dismiss));
         let mut layers = vec![dismiss.into(), pin(card).position(anchor).into()];
-        if let Some(submenu) = menu.submenu {
-            let position = submenu_position(anchor, self.window_size, submenu);
-            let card = match submenu {
+        if let Some((submenu, top)) = open {
+            let scroll = menu.scroll.min(max_scroll(height, self.window_size));
+            let entries = match submenu {
                 Submenu::Panes => self.panes_submenu(),
                 Submenu::Zoom => self.zoom_submenu(),
             };
+            let position = submenu_position(anchor, self.window_size, top - scroll, entries.height);
+            let card = self.menu_card(entries.scroll_area(), SUBMENU_WIDTH);
             layers.push(pin(card).position(position).into());
         }
         stack(layers).into()
     }
 
-    fn panes_submenu(&self) -> Element<'_, Message> {
+    /// The surface around a menu's entries, no taller than the window.
+    fn menu_card<'a>(&self, items: Scrollable<'a, Message>, width: f32) -> Element<'a, Message> {
+        let colors = self.settings.colors;
+        let card = container(items)
+            .padding(Padding::new(CARD_PADDING).right(0.0))
+            .width(width)
+            .max_height(available_height(self.window_size))
+            .style(move |_| colors.surface_style());
+        self.modal(card)
+    }
+
+    fn panes_submenu(&self) -> Entries<'static> {
         let colors = self.settings.colors;
         let bindings = &self.settings.input.bindings;
         let panes = self.tabs.active().map(|tab| &tab.content);
@@ -234,68 +262,105 @@ impl App {
         } else {
             "Zoom Pane"
         };
-        let items = column![
-            item_button(
+        Entries::new(None)
+            .item(item_button(
                 colors,
                 "Split Right",
                 Some(MenuAction::SplitRight),
                 shortcut_label(Shortcut::SplitRight, bindings),
-            ),
-            item_button(
+            ))
+            .item(item_button(
                 colors,
                 "Split Down",
                 Some(MenuAction::SplitDown),
                 shortcut_label(Shortcut::SplitDown, bindings),
-            ),
-            item_button(
+            ))
+            .item(item_button(
                 colors,
                 zoom_label,
                 split.then_some(MenuAction::TogglePaneZoom),
                 shortcut_label(Shortcut::TogglePaneZoom, bindings),
-            ),
-            item_button(
+            ))
+            .item(item_button(
                 colors,
                 "Close Pane",
                 Some(MenuAction::ClosePane),
                 shortcut_label(Shortcut::ClosePane, bindings),
-            ),
-        ];
-        container(items)
-            .padding(CARD_PADDING)
-            .width(SUBMENU_WIDTH)
-            .style(move |_| colors.surface_style())
-            .into()
+            ))
     }
 
-    fn zoom_submenu(&self) -> Element<'_, Message> {
+    fn zoom_submenu(&self) -> Entries<'static> {
         let colors = self.settings.colors;
         let zoom = self.zoom;
         let bindings = &self.settings.input.bindings;
-        let items = column![
-            item_button(
+        Entries::new(None)
+            .item(item_button(
                 colors,
                 "Zoom In",
                 zoom.can_zoom_in().then_some(MenuAction::ZoomIn),
                 shortcut_label(Shortcut::ZoomIn, bindings),
-            ),
-            item_button(
+            ))
+            .item(item_button(
                 colors,
                 "Zoom Out",
                 zoom.can_zoom_out().then_some(MenuAction::ZoomOut),
                 shortcut_label(Shortcut::ZoomOut, bindings),
-            ),
-            item_button(
+            ))
+            .item(item_button(
                 colors,
                 "Normal Size",
                 (!zoom.is_normal()).then_some(MenuAction::ZoomNormal),
                 shortcut_label(Shortcut::ZoomReset, bindings),
-            ),
-        ];
-        container(items)
-            .padding(CARD_PADDING)
-            .width(SUBMENU_WIDTH)
-            .style(move |_| colors.surface_style())
-            .into()
+            ))
+    }
+}
+
+/// A menu's entries and what placing the menu takes: how tall its card is, and the open submenu
+/// with the top of the entry that opens it.
+struct Entries<'a> {
+    column: Column<'a, Message>,
+    height: f32,
+    shown: Option<Submenu>,
+    open: Option<(Submenu, f32)>,
+}
+
+impl<'a> Entries<'a> {
+    fn new(shown: Option<Submenu>) -> Self {
+        Self {
+            column: Column::new(),
+            height: 2.0 * CARD_PADDING,
+            shown,
+            open: None,
+        }
+    }
+
+    fn push(self, entry: impl Into<Element<'a, Message>>, height: f32) -> Self {
+        Self {
+            column: self.column.push(entry),
+            height: self.height + height,
+            ..self
+        }
+    }
+
+    fn item(self, item: impl Into<Element<'a, Message>>) -> Self {
+        self.push(item, MENU_ITEM_HEIGHT)
+    }
+
+    fn separator(self, colors: UiColors) -> Self {
+        self.push(separator(colors), SEPARATOR_HEIGHT)
+    }
+
+    fn submenu(self, colors: UiColors, submenu: Submenu) -> Self {
+        let shown = self.shown == Some(submenu);
+        let top = self.height - CARD_PADDING;
+        let open = shown.then_some((submenu, top)).or(self.open);
+        Self { open, ..self }.item(submenu_item(colors, submenu, shown))
+    }
+
+    /// Scrolls when it does not fit. The scrollbar floats over the card's right padding.
+    fn scroll_area(self) -> Scrollable<'a, Message> {
+        scrollable(self.column.padding(Padding::ZERO.right(CARD_PADDING)))
+            .direction(slim_scrollbar(1.0))
     }
 }
 
@@ -326,12 +391,7 @@ fn item_button(
 }
 
 /// The entry that opens a submenu, highlighted while the submenu is open.
-fn submenu_item(
-    colors: UiColors,
-    submenu: Submenu,
-    open: Option<Submenu>,
-) -> Element<'static, Message> {
-    let open = open == Some(submenu);
+fn submenu_item(colors: UiColors, submenu: Submenu, open: bool) -> Element<'static, Message> {
     let label = row![
         text(submenu.label()).size(TEXT_SIZE),
         Space::new().width(Fill),
@@ -367,31 +427,38 @@ fn separator(colors: UiColors) -> Element<'static, Message> {
     .into()
 }
 
-/// Where the menu opens: at the pointer, kept inside the window.
-fn menu_position(pointer: Point, window: Size) -> Point {
-    let height = ITEMS * MENU_ITEM_HEIGHT + SEPARATORS * SEPARATOR_HEIGHT + 2.0 * CARD_PADDING;
+/// How tall a menu can be in this window.
+fn available_height(window: Size) -> f32 {
+    (window.height - 2.0 * EDGE_GAP).max(0.0)
+}
+
+fn max_scroll(height: f32, window: Size) -> f32 {
+    (height - available_height(window)).max(0.0)
+}
+
+/// `start`, moved so that `length` from there stays clear of both edges of the window.
+fn keep_inside(start: f32, length: f32, window: f32) -> f32 {
+    start.clamp(EDGE_GAP, (window - EDGE_GAP - length).max(EDGE_GAP))
+}
+
+/// Where a menu `height` tall opens: at the pointer, kept inside the window.
+fn menu_position(pointer: Point, window: Size, height: f32) -> Point {
     Point::new(
-        pointer.x.clamp(0.0, (window.width - MENU_WIDTH).max(0.0)),
-        pointer.y.clamp(0.0, (window.height - height).max(0.0)),
+        keep_inside(pointer.x, MENU_WIDTH, window.width),
+        keep_inside(pointer.y, height, window.height),
     )
 }
 
-/// Where a submenu opens: beside the menu, level with the entry that opens it, on the left when
-/// there is no room on the right.
-fn submenu_position(menu: Point, window: Size, submenu: Submenu) -> Point {
-    let (items_before, separators_before, items) = submenu.placement();
-    let height = items * MENU_ITEM_HEIGHT + 2.0 * CARD_PADDING;
-    let level = menu.y
-        + CARD_PADDING
-        + items_before * MENU_ITEM_HEIGHT
-        + separators_before * SEPARATOR_HEIGHT;
+/// Where a submenu `height` tall opens: beside the menu, level with the entry that opens it,
+/// `top` below the menu's top, on the left when there is no room on the right.
+fn submenu_position(menu: Point, window: Size, top: f32, height: f32) -> Point {
     let right = menu.x + MENU_WIDTH;
     let x = if right + SUBMENU_WIDTH <= window.width {
         right
     } else {
         (menu.x - SUBMENU_WIDTH).max(0.0)
     };
-    Point::new(x, level.min((window.height - height).max(0.0)))
+    Point::new(x, keep_inside(menu.y + top, height, window.height))
 }
 
 #[cfg(test)]
@@ -399,54 +466,88 @@ mod tests {
     use super::*;
 
     const WINDOW: Size = Size::new(1000.0, 600.0);
+    /// As tall as the window in issue #131.
+    const SHORT: Size = Size::new(1000.0, 292.0);
+    const HEIGHT: f32 = 443.0;
+    const SUBMENU_HEIGHT: f32 = 128.0;
 
     #[test]
     fn the_menu_opens_at_the_pointer() {
-        let at = menu_position(Point::new(120.0, 80.0), WINDOW);
+        let at = menu_position(Point::new(120.0, 80.0), WINDOW, HEIGHT);
         assert_eq!(at, Point::new(120.0, 80.0));
     }
 
     #[test]
-    fn the_menu_stays_inside_the_window() {
-        let at = menu_position(Point::new(995.0, 595.0), WINDOW);
-        let height = ITEMS * MENU_ITEM_HEIGHT + SEPARATORS * SEPARATOR_HEIGHT + 2.0 * CARD_PADDING;
+    fn the_menu_stays_clear_of_the_window_edges() {
+        let at = menu_position(Point::new(995.0, 595.0), WINDOW, HEIGHT);
         assert_eq!(
             at,
-            Point::new(WINDOW.width - MENU_WIDTH, WINDOW.height - height)
+            Point::new(
+                WINDOW.width - EDGE_GAP - MENU_WIDTH,
+                WINDOW.height - EDGE_GAP - HEIGHT
+            )
         );
+        let at = menu_position(Point::ORIGIN, WINDOW, HEIGHT);
+        assert_eq!(at, Point::new(EDGE_GAP, EDGE_GAP));
     }
 
     #[test]
     fn tiny_windows_do_not_produce_negative_positions() {
-        let at = menu_position(Point::new(10.0, 10.0), Size::new(50.0, 50.0));
-        assert_eq!(at, Point::ORIGIN);
+        let tiny = Size::new(50.0, 50.0);
+        let at = menu_position(Point::new(10.0, 10.0), tiny, HEIGHT);
+        assert_eq!(at, Point::new(EDGE_GAP, EDGE_GAP));
+        assert!(available_height(Size::new(5.0, 5.0)).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn a_menu_taller_than_the_window_stays_inside_and_scrolls() {
+        let at = menu_position(Point::new(100.0, 200.0), SHORT, HEIGHT);
+        assert!((at.y - EDGE_GAP).abs() < f32::EPSILON);
+        assert!(at.y + available_height(SHORT) <= SHORT.height - EDGE_GAP);
+        assert!((max_scroll(HEIGHT, SHORT) - 163.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn a_menu_that_fits_does_not_scroll() {
+        assert!(max_scroll(HEIGHT, WINDOW).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn entries_add_up_their_heights_and_find_the_open_submenu() {
+        let colors =
+            crate::settings::build(&dropshade_config::Config::default(), false, None).colors;
+        let entries = Entries::new(Some(Submenu::Zoom))
+            .item(Space::new())
+            .submenu(colors, Submenu::Panes)
+            .separator(colors)
+            .submenu(colors, Submenu::Zoom)
+            .item(Space::new());
+        let zoom_top = CARD_PADDING + 2.0 * MENU_ITEM_HEIGHT + SEPARATOR_HEIGHT;
+        assert_eq!(entries.open, Some((Submenu::Zoom, zoom_top)));
+        let height = zoom_top + 2.0 * MENU_ITEM_HEIGHT + CARD_PADDING;
+        assert!((entries.height - height).abs() < f32::EPSILON);
     }
 
     #[test]
     fn submenus_open_to_the_right_level_with_their_item() {
-        let at = submenu_position(Point::new(100.0, 50.0), WINDOW, Submenu::Zoom);
-        let zoom_item = 50.0 + CARD_PADDING + 7.0 * MENU_ITEM_HEIGHT + 2.0 * SEPARATOR_HEIGHT;
-        assert_eq!(at, Point::new(100.0 + MENU_WIDTH, zoom_item));
-        let at = submenu_position(Point::new(100.0, 50.0), WINDOW, Submenu::Panes);
-        let panes_item = 50.0 + CARD_PADDING + 6.0 * MENU_ITEM_HEIGHT + SEPARATOR_HEIGHT;
-        assert_eq!(at, Point::new(100.0 + MENU_WIDTH, panes_item));
+        let at = submenu_position(Point::new(100.0, 50.0), WINDOW, 193.0, SUBMENU_HEIGHT);
+        assert_eq!(at, Point::new(100.0 + MENU_WIDTH, 243.0));
     }
 
     #[test]
     fn the_submenu_flips_to_the_left_at_the_right_edge() {
         let menu = Point::new(WINDOW.width - MENU_WIDTH, 50.0);
-        let at = submenu_position(menu, WINDOW, Submenu::Zoom);
-        assert_eq!(at.x, menu.x - SUBMENU_WIDTH);
+        let at = submenu_position(menu, WINDOW, 193.0, SUBMENU_HEIGHT);
+        assert!((at.x - (menu.x - SUBMENU_WIDTH)).abs() < f32::EPSILON);
     }
 
     #[test]
-    fn the_submenu_stays_inside_the_window_at_the_bottom() {
-        let menu = menu_position(Point::new(100.0, 595.0), WINDOW);
-        for submenu in [Submenu::Panes, Submenu::Zoom] {
-            let at = submenu_position(menu, WINDOW, submenu);
-            let (_, _, items) = submenu.placement();
-            let height = items * MENU_ITEM_HEIGHT + 2.0 * CARD_PADDING;
-            assert!(at.y + height <= WINDOW.height, "{submenu:?}");
+    fn the_submenu_stays_inside_the_window() {
+        let menu = Point::new(100.0, EDGE_GAP);
+        for top in [-100.0, 100.0, 400.0] {
+            let at = submenu_position(menu, SHORT, top, SUBMENU_HEIGHT);
+            assert!(at.y >= EDGE_GAP, "{top}");
+            assert!(at.y + SUBMENU_HEIGHT <= SHORT.height - EDGE_GAP, "{top}");
         }
     }
 }
