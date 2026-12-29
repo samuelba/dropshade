@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.1](https://github.com/samuelba/dropshade/compare/v0.18.0...v0.18.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* keep the start from hanging on a shared Wayland queue ([57fbcda](https://github.com/samuelba/dropshade/commit/57fbcdae7a3aac567840f887806dec85ee11a215))
+* keep the start from hanging on a shared Wayland queue ([c024d79](https://github.com/samuelba/dropshade/commit/c024d799307e139fcddfc0177302cb939fa30f9e))
+
 ## [0.18.0](https://github.com/samuelba/dropshade/compare/v0.17.4...v0.18.0) (2026-12-29)
 
 
