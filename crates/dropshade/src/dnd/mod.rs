@@ -13,6 +13,7 @@ use std::sync::Mutex;
 use iced::futures::Stream;
 use iced::futures::channel::mpsc::{UnboundedSender, unbounded};
 use iced::window::raw_window_handle::RawDisplayHandle;
+use wayland_backend::sys::client::Backend;
 use wayland_client::globals::{BindError, GlobalError, GlobalListContents, registry_queue_init};
 use wayland_client::protocol::wl_data_device::{self, WlDataDevice};
 use wayland_client::protocol::wl_data_device_manager::{DndAction, WlDataDeviceManager};
@@ -49,8 +50,19 @@ impl Hash for DropTarget {
 }
 
 impl DropTarget {
-    pub fn new(connection: Connection) -> Self {
-        Self(connection)
+    /// Listens on a connection that another thread reads too.
+    ///
+    /// A plain clone would share that thread's libwayland queue: events read here could then slip
+    /// past its check for pending ones, and it would sleep with them undelivered.
+    #[expect(
+        unsafe_code,
+        reason = "only a guest backend gets its own queue on an existing display"
+    )]
+    pub fn sharing(connection: &Connection) -> Self {
+        let display = outlive_display(connection.clone()).backend().display_ptr();
+        // SAFETY: the connection that owns the display is never dropped (see `outlive_display`).
+        let backend = unsafe { Backend::from_foreign_display(display) };
+        Self(outlive_display(Connection::from_backend(backend)))
     }
 
     /// The connection of a window winit opened, if it is a Wayland one.
@@ -65,18 +77,15 @@ impl DropTarget {
         // SAFETY: the display belongs to winit's event loop and stays valid while it runs; a guest
         // backend never closes it. The backend is never dropped (see `outlive_display`), so it
         // cannot touch the display after winit disconnects it.
-        let backend = unsafe {
-            wayland_backend::sys::client::Backend::from_foreign_display(
-                handle.display.as_ptr().cast(),
-            )
-        };
+        let backend = unsafe { Backend::from_foreign_display(handle.display.as_ptr().cast()) };
         Some(Self(outlive_display(Connection::from_backend(backend))))
     }
 }
 
-/// Keeps a guest connection alive for the rest of the process. Dropping its last handle destroys
+/// Keeps a connection alive for the rest of the process. Dropping a guest's last handle destroys
 /// every proxy it made on the display, and when the compositor goes away (such as at logout)
 /// winit disconnects and frees that display first, so the destroy writes into freed memory.
+/// Dropping an owner's last handle frees the display under its guests.
 fn outlive_display(connection: Connection) -> Connection {
     std::mem::forget(connection.clone());
     connection
@@ -279,3 +288,66 @@ impl Dispatch<WlRegistry, GlobalListContents> for Receiver {
 
 delegate_noop!(Receiver: WlDataDeviceManager);
 delegate_noop!(Receiver: ignore WlSeat);
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+    use std::os::unix::net::UnixStream;
+
+    use wayland_client::protocol::wl_callback::{self, WlCallback};
+
+    use super::*;
+
+    #[derive(Default)]
+    struct Answers(usize);
+
+    impl Dispatch<WlCallback, ()> for Answers {
+        fn event(
+            state: &mut Self,
+            _: &WlCallback,
+            _: wl_callback::Event,
+            (): &(),
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+            state.0 += 1;
+        }
+    }
+
+    /// Plays a compositor that only knows `wl_display.sync`.
+    fn answer_syncs(mut socket: UnixStream) {
+        const DONE: u32 = 12 << 16;
+        let mut request = [0; 12];
+        while socket.read_exact(&mut request).is_ok() {
+            let [.., a, b, c, d] = request;
+            let callback = u32::from_ne_bytes([a, b, c, d]);
+            let answer = [callback, DONE, 0].map(u32::to_ne_bytes).concat();
+            if socket.write_all(&answer).is_err() {
+                return;
+            }
+        }
+    }
+
+    fn connect() -> Connection {
+        let (client, server) = UnixStream::pair().expect("socket pair");
+        std::thread::spawn(move || answer_syncs(server));
+        Connection::from_socket(client).expect("libwayland")
+    }
+
+    /// Sleeping on the socket while events wait hung the start for good.
+    #[test]
+    fn the_window_does_not_sleep_on_events_the_drop_target_read() {
+        let window = connect();
+        let mut events = window.new_event_queue::<Answers>();
+        window.display().sync(&events.handle(), ());
+
+        let target = DropTarget::sharing(&window);
+        let mut drags = target.0.new_event_queue::<Answers>();
+        drags.roundtrip(&mut Answers::default()).expect("roundtrip");
+
+        assert!(window.prepare_read().is_none(), "would sleep");
+        let mut answers = Answers::default();
+        events.dispatch_pending(&mut answers).expect("dispatch");
+        assert_eq!(answers.0, 1);
+    }
+}
