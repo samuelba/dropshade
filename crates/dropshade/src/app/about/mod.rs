@@ -1,12 +1,17 @@
 //! The About dialog: icon, name, version and where to find the project.
 
-use iced::widget::{Space, button, column, container, row, svg, text};
-use iced::{Center, Element, Fill, Font, Task, font};
+use iced::widget::{Space, button, column, container, scrollable, svg, text};
+use iced::{Center, Element, Fill, Font, Shrink, Task, font};
 
 use super::update::open_link;
+use super::view::slim_scrollbar;
 use super::{APP_NAME, App, Message};
 
 const DIALOG_WIDTH: f32 = 380.0;
+/// What the dialog keeps free around itself.
+const MARGIN: f32 = 12.0;
+const PADDING: f32 = 24.0;
+const SPACING: f32 = 14.0;
 const ICON_SIZE: f32 = 96.0;
 const ICON: &[u8] = include_bytes!(
     "../../../../../packaging/icons/hicolor/scalable/apps/dev.samuelba.Dropshade.svg"
@@ -70,7 +75,7 @@ impl App {
             .padding([7, 16])
             .style(move |_, status| colors.accent_button(status))
             .on_press(Message::About(AboutMessage::Close));
-        let card = container(
+        let details = scrollable(
             column![
                 svg(svg::Handle::from_memory(ICON))
                     .width(ICON_SIZE)
@@ -78,16 +83,26 @@ impl App {
                 heading,
                 text(DESCRIPTION).size(TEXT_SIZE),
                 column![repository, credits].spacing(2).align_x(Center),
-                row![Space::new().width(Fill), close, Space::new().width(Fill)],
             ]
-            .spacing(14)
+            .spacing(SPACING)
+            .padding([0.0, PADDING])
+            .width(Fill)
             .align_x(Center),
         )
-        .padding(24)
+        .direction(slim_scrollbar(1.0));
+        // A shrinking column makes room for fixed-width children first, so the details scroll
+        // before they push the Close button out.
+        let card = container(
+            column![details, container(close).center_x(DIALOG_WIDTH)]
+                .width(Shrink)
+                .spacing(SPACING),
+        )
+        .padding([PADDING, 0.0])
         .width(DIALOG_WIDTH)
         .style(move |_| colors.surface_style());
         self.modal(
             container(card)
+                .padding(MARGIN)
                 .center(Fill)
                 .style(move |_| colors.backdrop_style()),
         )

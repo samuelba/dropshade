@@ -10,6 +10,7 @@ use iced::{Color, Element, Fill, Font, Length, Padding, font};
 
 use super::fields::{self, Field, Slider, Switch};
 use super::{BindingKind, Choice, LayoutChoice, Section, SettingsMessage, SettingsPanel};
+use crate::app::view::slim_scrollbar;
 use crate::app::{App, Host, Message};
 use crate::hotkey;
 use crate::theme::UiColors;
@@ -18,6 +19,7 @@ const MAX_WIDTH: f32 = 720.0;
 const MAX_HEIGHT: f32 = 560.0;
 const MARGIN: f32 = 24.0;
 const SIDEBAR_WIDTH: f32 = 150.0;
+const SIDEBAR_PADDING: f32 = 14.0;
 pub(super) const LABEL_WIDTH: f32 = 170.0;
 const VALUE_WIDTH: f32 = 56.0;
 pub(super) const TEXT_SIZE: f32 = 13.0;
@@ -156,16 +158,19 @@ fn sidebar(current: Section, colors: UiColors) -> Element<'static, Message> {
         .padding([7, 10])
         .style(move |_, status| colors.ghost_button(colors.muted, status))
         .on_press(settings(SettingsMessage::OpenFile));
+    let inset = Padding::ZERO.right(SIDEBAR_PADDING);
+    let sections = scrollable(Column::with_children(items).spacing(2).padding(inset))
+        .direction(slim_scrollbar(3.0))
+        .height(Fill);
     column![
         text("Settings").size(16).font(bold()),
         Space::new().height(8),
-        Column::with_children(items).spacing(2),
-        Space::new().height(Fill),
-        open,
+        sections,
+        container(open).padding(inset),
     ]
     .width(SIDEBAR_WIDTH)
     .height(Fill)
-    .padding(14)
+    .padding(Padding::new(SIDEBAR_PADDING).right(0.0))
     .spacing(4)
     .into()
 }
