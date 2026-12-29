@@ -196,7 +196,11 @@ impl App {
         let command = first.map_or(&saved.command, |pane| &pane.command);
         let replay = first.map_or(&saved.scrollback, |pane| &pane.scrollback);
         let count = self.tabs.len();
-        let task = self.open_tab_with(existing_directory(directory), replay.clone());
+        let task = self.open_tab_with(
+            existing_directory(directory),
+            replay.clone(),
+            command.clone(),
+        );
         if self.tabs.len() == count {
             return task;
         }
@@ -205,13 +209,6 @@ impl App {
         };
         if let Some(name) = &saved.name {
             self.tabs.rename(id, name);
-        }
-        if let Some(session) = self
-            .tabs
-            .get_mut(id)
-            .and_then(|tab| tab.content.focused_content_mut())
-        {
-            session.pending_command.clone_from(command);
         }
         let splits = self.open_saved_splits(id, saved);
         Task::batch([task, splits])

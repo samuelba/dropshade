@@ -14,6 +14,7 @@ pub trait App {
     fn show(&self) -> zbus::Result<()>;
     fn hide(&self) -> zbus::Result<()>;
     fn new_tab(&self, cwd: &str) -> zbus::Result<()>;
+    fn new_tab_with_command(&self, cwd: &str, command: &str, show: bool) -> zbus::Result<()>;
     fn save_layout(&self, name: &str) -> zbus::Result<()>;
     fn load_layout(&self, name: &str) -> zbus::Result<()>;
 }
@@ -28,6 +29,7 @@ pub trait Shell {
     fn show(&self) -> zbus::Result<()>;
     fn hide(&self) -> zbus::Result<()>;
     fn toggle_maximize(&self) -> zbus::Result<()>;
+    fn launch_hidden(&self) -> fdo::Result<()>;
     #[zbus(property)]
     fn start_hidden(&self) -> zbus::Result<bool>;
     #[zbus(property)]
@@ -66,6 +68,15 @@ pub async fn shell(connection: &Connection, action: Visibility) -> zbus::Result<
         Visibility::Toggle => shell.toggle().await,
         Visibility::Show => shell.show().await,
         Visibility::Hide => shell.hide().await,
+    }
+}
+
+/// Has the extension start the app without showing it. Older extensions can only show it.
+pub async fn shell_launch_hidden(connection: &Connection) -> zbus::Result<()> {
+    let shell = ShellProxy::new(connection).await?;
+    match shell.launch_hidden().await {
+        Err(fdo::Error::UnknownMethod(_)) => shell.show().await,
+        result => Ok(result?),
     }
 }
 

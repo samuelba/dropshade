@@ -12,7 +12,7 @@ use iced::{Task, window};
 use super::dropdown::{self, Dropdown};
 use super::{App, Host, INITIAL_SIZE, Message, WindowSettings};
 use crate::ipc::client::{self, Visibility};
-use crate::ipc::{Command, service};
+use crate::ipc::{Command, NewTab, service};
 
 pub const APP_ID: &str = "dev.samuelba.Dropshade";
 
@@ -85,13 +85,17 @@ impl App {
             Command::Toggle => self.visibility(Visibility::Toggle),
             Command::Show => self.visibility(Visibility::Show),
             Command::Hide => self.visibility(Visibility::Hide),
-            Command::NewTab(directory) => {
-                let directory = directory.or_else(|| {
+            Command::NewTab(NewTab { cwd, command, show }) => {
+                let directory = cwd.or_else(|| {
                     self.focused_session()
                         .and_then(|session| session.terminal.working_directory())
                 });
-                let tab = self.open_tab(directory);
-                Task::batch([tab, self.visibility(Visibility::Show)])
+                let tab = self.open_tab_with(directory, None, command);
+                if show {
+                    Task::batch([tab, self.visibility(Visibility::Show)])
+                } else {
+                    tab
+                }
             }
             Command::SaveLayout(name) => {
                 self.save_layout(&name);

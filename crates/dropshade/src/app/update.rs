@@ -203,17 +203,19 @@ impl App {
     }
 
     pub(super) fn open_tab(&mut self, working_directory: Option<PathBuf>) -> Task<Message> {
-        self.open_tab_with(working_directory, None)
+        self.open_tab_with(working_directory, None, None)
     }
 
-    /// Opens a tab whose terminal first shows `replay`.
+    /// Opens a tab whose terminal first shows `replay` and whose shell then runs `command`.
     pub(super) fn open_tab_with(
         &mut self,
         working_directory: Option<PathBuf>,
         replay: Option<Vec<u8>>,
+        command: Option<String>,
     ) -> Task<Message> {
         match session::spawn(&self.settings, working_directory, replay) {
-            Ok((session, events)) => {
+            Ok((mut session, events)) => {
+                session.pending_command = command;
                 let panes = Panes::new(session);
                 let pane = panes.focused();
                 let tab = self.tabs.insert(panes);
