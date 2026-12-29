@@ -243,7 +243,7 @@ fn run(
                 .ok()
         })
         .flatten();
-    let drop_target = layer_connection.clone().map(dnd::DropTarget::new);
+    let drop_target = layer_connection.as_ref().map(dnd::DropTarget::sharing);
     let boot = move || {
         App::boot(
             config_path.clone(),
