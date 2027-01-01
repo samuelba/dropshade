@@ -17,7 +17,6 @@ dropshade-session = { path = "crates/dropshade-session" }
 alacritty_terminal = "0.26"
 iced = { version = "0.14", default-features = false, features = ["wgpu", "tiny-skia", "tokio", "canvas", "svg", "image-without-codecs", "advanced", "wayland", "x11", "web-colors"] }
 iced_graphics = "0.14"
-anyhow = "1"
 open = "5"
 unicode-width = "0.2"
 png = "0.17"
