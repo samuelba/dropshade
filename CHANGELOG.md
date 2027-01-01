@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.3](https://github.com/samuelba/dropshade/compare/v0.18.2...v0.18.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update zbus to 6.12.0 (@samuelba) ([a6c5f49](https://github.com/samuelba/dropshade/commit/a6c5f49defb576b469e8d1b9075c2b0eea89c21d))
+* keep the last session when new-tab or layout load starts Dropshade (@samuelba) ([312111d](https://github.com/samuelba/dropshade/commit/312111d4c65a8a60aea9b52eb801f1a0adfa0db8))
+
 ## [0.18.2](https://github.com/samuelba/dropshade/compare/v0.18.1...v0.18.2) (2026-12-29)
 
 
