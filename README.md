@@ -422,6 +422,8 @@ Bind `dropshade toggle` to a key to use it as a drop-down.
 | `dropshade config print-default \| path \| check` | Inspect the configuration |
 
 There is only ever one instance: running `dropshade` again hands the request to the running one.
+`new-tab` and `layout load` start Dropshade if needed: your last session comes back, and the new
+tabs join it.
 
 A command can come from a script, a launcher or a key binding:
 
@@ -436,7 +438,8 @@ It is typed into the tab's shell, so your `PATH` applies. Without `--hold` it re
 or not it succeeded.
 
 A hidden Dropshade stays hidden, and one that is not running starts in the background. Pass
-`--show` for commands that ask something, such as a password, or they wait unseen.
+`--show` for commands that ask something, such as a password, or they wait unseen. Without a
+command, the new tab is always shown and stays open, with or without `--show` and `--hold`.
 
 ## Sessions and layouts
 
