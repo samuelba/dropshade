@@ -61,11 +61,11 @@ enum Command {
     NewTab {
         #[arg(long, value_name = "DIR")]
         cwd: Option<PathBuf>,
-        /// Keep the tab open at a shell prompt when COMMAND ends.
-        #[arg(long, requires = "command")]
+        /// Keep the tab open at a shell prompt when COMMAND ends (always the case without COMMAND).
+        #[arg(long)]
         hold: bool,
         /// Show the terminal if it is hidden (always the case without COMMAND).
-        #[arg(long, requires = "command")]
+        #[arg(long)]
         show: bool,
         /// The program to run and its arguments, after `--`.
         #[arg(last = true, value_name = "COMMAND")]
@@ -473,9 +473,26 @@ mod tests {
         };
         assert!(hold);
         assert_eq!(command, ["ls", "--hold"]);
-        assert!(Cli::try_parse_from(["dropshade", "new-tab", "--hold"]).is_err());
-        assert!(Cli::try_parse_from(["dropshade", "new-tab", "--show"]).is_err());
         assert!(Cli::try_parse_from(["dropshade", "new-tab", "ls"]).is_err());
+    }
+
+    #[test]
+    fn hold_and_show_change_nothing_without_a_command() {
+        let args = ["dropshade", "new-tab", "--hold", "--show"];
+        let cli = Cli::try_parse_from(args).expect("valid");
+        let Some(Command::NewTab {
+            cwd,
+            hold,
+            show,
+            command,
+        }) = cli.command
+        else {
+            panic!("not a new tab");
+        };
+        assert_eq!(
+            new_tab(cwd, hold, show, &command),
+            new_tab(None, false, false, &[])
+        );
     }
 
     #[test]

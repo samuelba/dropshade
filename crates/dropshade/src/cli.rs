@@ -80,13 +80,8 @@ fn decide(request: &Request, presence: Presence, launched_by_shell: bool) -> Pla
         }
         Request::SaveLayout(_) => Plan::NotRunning,
         Request::NewTab(_) | Request::LoadLayout(_) if presence.shell => Plan::LaunchThenFollowUp,
-        Request::NewTab(NewTab {
-            command: Some(_), ..
-        }) => Plan::StartThenFollowUp,
-        Request::Visibility(_)
-        | Request::Background
-        | Request::NewTab(_)
-        | Request::LoadLayout(_) => Plan::RunHere,
+        Request::NewTab(_) | Request::LoadLayout(_) => Plan::StartThenFollowUp,
+        Request::Visibility(_) | Request::Background => Plan::RunHere,
     }
 }
 
@@ -99,15 +94,11 @@ pub fn hand_off(
 ) -> Result<Outcome, String> {
     let run_here = || Outcome::RunHere {
         startup: match request {
-            Request::NewTab(NewTab {
-                cwd: Some(directory),
-                ..
-            }) => Startup::Directory(directory.clone()),
+            Request::NewTab(tab) => Startup::NewTab(tab.cwd.clone()),
             Request::LoadLayout(name) => Startup::Layout(name.clone()),
-            Request::NewTab(_)
-            | Request::Visibility(_)
-            | Request::Background
-            | Request::SaveLayout(_) => Startup::Default,
+            Request::Visibility(_) | Request::Background | Request::SaveLayout(_) => {
+                Startup::Default
+            }
         },
         show: *request != Request::Background,
     };
@@ -251,18 +242,19 @@ mod tests {
         assert_eq!(decide(&new_tab, APP, false), Plan::AppFollowUp);
         assert_eq!(decide(&new_tab, BOTH, false), Plan::AppFollowUp);
         assert_eq!(decide(&new_tab, SHELL, false), Plan::LaunchThenFollowUp);
-        assert_eq!(decide(&new_tab, NOBODY, false), Plan::RunHere);
     }
 
     #[test]
-    fn a_command_never_turns_its_caller_into_the_app() {
-        let run = Request::NewTab(NewTab {
-            command: Some("htop".into()),
-            ..NewTab::default()
-        });
-        assert_eq!(decide(&run, APP, false), Plan::AppFollowUp);
-        assert_eq!(decide(&run, SHELL, false), Plan::LaunchThenFollowUp);
-        assert_eq!(decide(&run, NOBODY, false), Plan::StartThenFollowUp);
+    fn a_new_tab_never_turns_its_caller_into_the_app() {
+        for command in [None, Some("htop".to_owned())] {
+            let new_tab = Request::NewTab(NewTab {
+                command,
+                ..NewTab::default()
+            });
+            assert_eq!(decide(&new_tab, APP, false), Plan::AppFollowUp);
+            assert_eq!(decide(&new_tab, SHELL, false), Plan::LaunchThenFollowUp);
+            assert_eq!(decide(&new_tab, NOBODY, false), Plan::StartThenFollowUp);
+        }
     }
 
     fn line(args: &[&str], hold: bool) -> Result<Option<String>, String> {
@@ -302,7 +294,7 @@ mod tests {
         let load = Request::LoadLayout("work".into());
         assert_eq!(decide(&load, APP, false), Plan::AppFollowUp);
         assert_eq!(decide(&load, SHELL, false), Plan::LaunchThenFollowUp);
-        assert_eq!(decide(&load, NOBODY, false), Plan::RunHere);
+        assert_eq!(decide(&load, NOBODY, false), Plan::StartThenFollowUp);
         let save = Request::SaveLayout("work".into());
         assert_eq!(decide(&save, APP, false), Plan::AppFollowUp);
         assert_eq!(decide(&save, SHELL, false), Plan::NotRunning);

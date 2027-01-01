@@ -12,6 +12,7 @@ use iced::widget::pane_grid::{Axis, Node};
 use super::session::Session;
 use super::split::sync_title;
 use super::{App, Message, PaneKey};
+use crate::ipc::{Command, NewTab};
 use crate::tabs::{self, Panes};
 
 /// How many lines of each pane are kept for the next start.
@@ -49,28 +50,34 @@ pub enum Startup {
     /// The configured layout, else the last session, else one tab.
     #[default]
     Default,
-    /// One tab in this directory (`dropshade new-tab --cwd` with nothing running).
-    Directory(PathBuf),
-    /// A named layout (`dropshade layout load` with nothing running).
+    /// The default tabs, then one more in this directory or the active tab's (`dropshade new-tab`
+    /// without a session bus to reach another instance).
+    NewTab(Option<PathBuf>),
+    /// The default tabs, then those of a named layout (`dropshade layout load` without a session
+    /// bus).
     Layout(String),
 }
 
 impl App {
     pub(super) fn startup_tabs(&mut self, startup: Startup) -> Task<Message> {
-        let snapshot = match startup {
-            Startup::Directory(directory) => {
-                clear_saved_scrollback();
-                return self.open_tab(Some(directory));
-            }
-            Startup::Layout(name) => self.read_layout(&name),
-            Startup::Default => {
-                let layout = self.config.session.layout.trim().to_owned();
-                if layout.is_empty() {
-                    self.read_session()
-                } else {
-                    self.read_layout(&layout)
-                }
-            }
+        let restored = self.default_tabs();
+        let added = match startup {
+            Startup::Default => return restored,
+            Startup::NewTab(cwd) => self.command(Command::NewTab(NewTab {
+                cwd,
+                ..NewTab::default()
+            })),
+            Startup::Layout(name) => self.load_layout(&name),
+        };
+        Task::batch([restored, added])
+    }
+
+    fn default_tabs(&mut self) -> Task<Message> {
+        let layout = self.config.session.layout.trim().to_owned();
+        let snapshot = if layout.is_empty() {
+            self.read_session()
+        } else {
+            self.read_layout(&layout)
         };
         clear_saved_scrollback();
         let restored = snapshot.filter(|snapshot| !snapshot.tabs.is_empty());
